@@ -10,9 +10,11 @@ const evidenceSchema = z.strictObject({
 const statusSchema = z.enum(["Confirmed", "Unclear", "Missing"]);
 const provenanceSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("machine_source"), spans: z.array(evidenceSchema).min(1).max(3) }),
+  z.strictObject({ kind: z.literal("rule_source"), spans: z.array(evidenceSchema).min(1).max(3) }),
   z.strictObject({ kind: z.literal("user_source"), spans: z.array(evidenceSchema).min(1).max(3), acknowledged: z.literal(true) }),
   z.strictObject({ kind: z.literal("client_attested"), answer: z.string().min(1).max(1_000), attested: z.literal(true),
-    supersedes: z.array(z.string()).max(MAX_CANDIDATES + 30), settlesDecision: z.boolean() }),
+    supersedes: z.array(z.string()).max(MAX_CANDIDATES + 30), settlesDecision: z.boolean(),
+    followUp: z.strictObject({ documentId: z.string().uuid(), start: z.int().nonnegative(), end: z.int().positive(), quote: z.string().min(1).max(1_000) }).optional() }),
   z.strictObject({ kind: z.literal("user_draft"), note: z.string().min(1).max(1_000) }),
   z.strictObject({ kind: z.literal("none") }),
 ]);
@@ -58,6 +60,11 @@ const witnessSchema = z.strictObject({
   differingChoice: z.string().min(1).max(200),
   consequence: z.string().min(1).max(300),
   context: evidenceSchema,
+  impact: z.strictObject({
+    question: z.string().min(1).max(300),
+    first: z.string().min(1).max(300),
+    second: z.string().min(1).max(300),
+  }).optional(),
 });
 
 export const reviewSchema = z.strictObject({
@@ -70,6 +77,7 @@ export const reviewSchema = z.strictObject({
   questions: z.array(questionSchema).max(20),
   witnesses: z.array(witnessSchema).max(8),
   witnessSeeds: z.tuple([]),
+  followUps: z.array(z.strictObject({ id: z.string().uuid(), source: sourceSchema })).max(8).optional(),
   warnings: z.array(z.string().max(300)).max(5),
   meta: z.strictObject({
     analysisStatus: z.enum(["complete", "partial", "degraded"]),
@@ -80,13 +88,22 @@ export const reviewSchema = z.strictObject({
     context.addIssue({ code: "custom", path: ["meta"], message: "Review mode and analysis status disagree." });
   }
   const ids = new Set<string>();
+  const documents = new Map(review.followUps?.map(({ id, source }) => [id, source]));
+  if (documents.size !== (review.followUps?.length ?? 0)) context.addIssue({ code: "custom", path: ["followUps"], message: "Duplicate follow-up document." });
   for (const [index, row] of review.findings.entries()) {
     if (ids.has(row.id)) context.addIssue({ code: "custom", path: ["findings", index], message: "Duplicate finding." });
     ids.add(row.id);
-    const spans = row.provenance.kind === "machine_source" || row.provenance.kind === "user_source" ? row.provenance.spans : [];
+    const spans = "spans" in row.provenance ? row.provenance.spans : [];
     const exact = spans.length > 0 && spans.every(({ start, end, quote }) =>
       start < end && end <= review.source.length && quote.trim().length > 0 && review.source.slice(start, end) === quote);
     const attested = row.provenance.kind === "client_attested" && row.provenance.answer === row.value;
+    if (row.provenance.kind === "client_attested" && row.provenance.followUp) {
+      const { documentId, start, end, quote } = row.provenance.followUp;
+      const source = documents.get(documentId);
+      if (!source || start >= end || end > source.length || quote !== row.value || source.slice(start, end) !== quote) {
+        context.addIssue({ code: "custom", path: ["findings", index], message: "The follow-up quote is not anchored to its own document." });
+      }
+    }
     if ((spans.length > 0 && !exact)
       || (row.status === "Missing" && row.provenance.kind !== "none")
       || (row.status === "Confirmed" && (row.modality === "uncertain"
@@ -99,14 +116,14 @@ export const reviewSchema = z.strictObject({
     const { start, end, quote } = witness.context;
     if (start >= end || review.source.slice(start, end) !== quote || witness.possibilityA === witness.possibilityB
       || !review.decisions.some(({ id, status, weight, applicability }) => id === witness.decisionId
-        && status !== "Confirmed" && weight === 3 && applicability === "applicable")) {
+        && status !== "Confirmed" && (weight === 3 || witness.impact) && applicability === "applicable")) {
       context.addIssue({ code: "custom", path: ["witnesses", index], message: "The witness lacks an open decision or exact context." });
     }
   }
 });
 
-const wireReviewSchema = reviewSchema.refine(({ findings, questions }) => findings.length <= MAX_CANDIDATES && findings.every(({ provenance, reviewState }) =>
-  reviewState === "needs_review" && (provenance.kind === "machine_source" || provenance.kind === "none"))
+const wireReviewSchema = reviewSchema.refine(({ findings, questions, followUps }) => !followUps?.length && findings.length <= MAX_CANDIDATES && findings.every(({ provenance, reviewState }) =>
+  reviewState === "needs_review" && (provenance.kind === "machine_source" || provenance.kind === "rule_source" || provenance.kind === "none"))
   && questions.every(({ origin, covers, coverageVerified }) => origin === "template" && covers.length > 0 && coverageVerified),
   "Server reviews may only contain machine findings and verified template questions.");
 

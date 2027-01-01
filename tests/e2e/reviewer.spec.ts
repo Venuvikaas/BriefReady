@@ -1,0 +1,107 @@
+import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
+
+const scenarios = [
+  {
+    name: "booking", source: "Build a restaurant website with online booking.", profile: "website",
+    choice: "Booking request or instant reservation", quote: "Build a restaurant website with online booking.",
+    answer: "Only a reservation request form that staff approve by email.", replace: true,
+    speculative: "instantly confirmed reservation", removedQuestion: "receive an instantly confirmed reservation",
+  },
+  {
+    name: "sign-in", source: "Build a web app for a community bike repair workshop. Add staff sign-in.", profile: "simple_app",
+    choice: "Shared access or role-based access", quote: "Add staff sign-in.",
+    answer: "All signed-in staff can review and update bookings with the same permissions.", replace: false,
+    speculative: "Access differs by role", removedQuestion: "different roles need different permissions",
+  },
+  {
+    name: "pages", source: "Build a website for the garden club. Add a contact form.", profile: "website",
+    choice: "One view or several views", quote: "Add a contact form.",
+    answer: "Exactly 2 pages: Events and Contact.", replace: false,
+    speculative: "Split the stated work across several", removedQuestion: "move between separate views",
+  },
+] as const;
+
+for (const scenario of scenarios) {
+  test(`shows and resolves a source-backed ${scenario.name} choice in the signed-out reviewer`, async ({ page, context }) => {
+    const requests: string[] = [];
+    page.on("request", (request) => { if (request.url().includes("/api/review")) requests.push(request.url()); });
+    const response = await page.goto("/");
+    expect(response?.status()).toBe(200);
+    expect((await context.cookies()).some(({ name }) => /vercel|sso/i.test(name))).toBe(false);
+    await expect(page.getByText("Local Basic Review", { exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 360, height: 760 });
+    await page.getByRole("textbox", { name: "Client request" }).fill(scenario.source);
+    await page.getByLabel("Project type", { exact: true }).selectOption(scenario.profile);
+    await context.setOffline(true);
+    await page.getByRole("button", { name: "Basic Review", exact: true }).click();
+    const card = page.getByLabel("Ambiguity witnesses").locator("details").filter({ hasText: scenario.choice });
+    await expect(card).toContainText(scenario.quote);
+    await expect(card).toContainText(scenario.speculative);
+    await expect(card).toContainText("Higher relative complexity");
+    const checklist = page.getByLabel("Builder checklist");
+    await expect(checklist).not.toContainText(scenario.speculative);
+    await card.getByRole("button", { name: "Highlight context" }).click();
+    await expect(page.getByLabel("Original request").locator("mark")).toHaveText(scenario.quote);
+    await page.getByRole("button", { name: "Back to finding" }).press("Enter");
+    await expect(card.getByRole("button", { name: "Highlight context" })).toBeFocused();
+    await card.getByRole("button", { name: "Resolve this decision" }).click();
+    const answer = page.getByRole("form", { name: "Attest client answer" });
+    await answer.getByLabel("Client answer", { exact: true }).fill(scenario.answer);
+    await answer.getByLabel("I received this answer from the client.").check();
+    await answer.getByLabel("This answer settles the decision.").check();
+    if (scenario.replace) await answer.getByLabel("Use the answer in place", { exact: false }).check();
+    await answer.getByRole("button", { name: "Save client answer" }).click();
+    await expect(card).toHaveCount(0);
+    await expect(page.getByLabel("Resolved after client answer")).toBeVisible();
+    await expect(page.getByLabel("Questions to send")).not.toContainText(scenario.removedQuestion);
+    await expect(checklist).toContainText(scenario.answer);
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  });
+}
+
+test("requires approval for scope changes and exports only the reviewed state", async ({ page }, testInfo) => {
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Client request" }).fill("No payments. Add a gallery. Add a contact form. Launch soon.");
+  await page.getByRole("button", { name: "Basic Review", exact: true }).click();
+  const checklist = page.getByLabel("Builder checklist");
+  const delta = page.getByRole("region", { name: "Scope Delta" });
+  await delta.getByLabel("Client follow-up").fill("Actually add payments, remove the gallery, and keep the contact form. Launch on 10 May.");
+  await delta.getByRole("button", { name: "Compare scope" }).click();
+  await expect(delta.getByText("Unchanged", { exact: true })).toBeVisible();
+  await expect(checklist).toContainText("Add a gallery");
+  await expect(checklist).not.toContainText("add payments");
+  await expect(delta.getByRole("button", { name: "Approve this change" }).first()).toBeDisabled();
+  await delta.getByLabel("I attest that this is wording from the client.", { exact: false }).check();
+  for (const name of ["Added", "Removed", "Clarified"]) {
+    const row = delta.getByRole("listitem").filter({ hasText: name + " · Pending approval" });
+    await row.getByRole("button", { name: "Approve this change" }).click();
+    await expect(delta.getByText(name + " · Approved", { exact: true })).toBeVisible();
+  }
+  await expect(checklist).toContainText("Actually add payments");
+  await expect(checklist).toContainText("Add a contact form");
+  await expect(checklist).not.toContainText("gallery");
+  await expect(page.getByText("Previous findings (3)")).toBeVisible();
+  const [download] = await Promise.all([
+    page.waitForEvent("download"),
+    page.getByRole("button", { name: "Download Markdown" }).click(),
+  ]);
+  const contents = await readFile((await download.path())!, "utf8");
+  expect(download.suggestedFilename()).toBe("briefready-scope-review.md");
+  expect(contents).toContain((await checklist.textContent())!);
+  expect(contents).toContain((await page.getByLabel("Draft brief").textContent())!);
+  expect(contents).toContain("Launch on 10 May. (Client follow-up, attested by user)");
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("heading", { name: "BriefReady scope review" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review a client request" })).toBeHidden();
+  const pdf = await page.pdf({ path: testInfo.outputPath("briefready-scope-review.pdf"), format: "A4" });
+  expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("the public deployment rejects model calls before reviewing input", async ({ request }) => {
+  const response = await request.post("/api/review", { data: { request: "This should stay local.", profile: "auto" } });
+  expect(response.status()).toBe(404);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(await response.json()).toMatchObject({ ok: false, error: { code: "DEMO_LOCAL_ONLY" } });
+});

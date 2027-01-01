@@ -1,12 +1,11 @@
 import { createBasicReview } from "../domain/basic-review";
-import { checkCandidateEnvelope } from "../domain/candidate-review";
+import { reconcileFindings } from "../domain/hybrid-review";
 import { deriveDecisions } from "../domain/decisions";
 import { segmentSource } from "../domain/evidence";
+import { reviewQuestions, reviewWitnesses } from "../domain/impact-review";
 import { hasNonLatinPassage, resolveProfile } from "../domain/profiles";
-import { planQuestions } from "../domain/question-coverage";
-import type { Finding, ReviewResponse } from "../domain/review";
-import { RELEASE_RULE_VERSION, type RequestedProfile } from "../domain/schema";
-import { deriveWitnesses } from "../domain/witnesses";
+import type { Review, ReviewResponse } from "../domain/review";
+import { HYBRID_RULE_VERSION, type RequestedProfile } from "../domain/schema";
 import { buildExtractionPrompt } from "./prompt";
 import { extractCandidates, ProviderFailure } from "./provider";
 
@@ -27,30 +26,28 @@ export async function reviewRequest(
   const extractor = options.extract ?? extractCandidates;
   try {
     const response = await extractor(options.credential, buildExtractionPrompt(source, input.profile), options.signal);
-    const result = checkCandidateEnvelope(source, response.envelope, "release");
-    if (!result.valid || (result.rows.length === 0 && result.issueCount > 0)) {
-      return basic(source, input.profile, "MODEL_INVALID", "GroqCloud returned no usable source-backed analysis.");
+    const result = reconcileFindings(source, response.envelope);
+    if (!result.usable) {
+      return basic(source, input.profile, "MODEL_INVALID", "GroqCloud returned no usable analysis. Source rules were used instead.");
     }
 
     const profile = resolveProfile(source, input.profile);
-    const findings: Finding[] = result.rows.map(({ index, evidence, ...row }) => ({
-      ...row, id: "source-" + String(index + 1),
-      provenance: { kind: "machine_source", spans: evidence }, reviewState: "needs_review",
-    }));
+    const { findings } = result;
     const decisions = deriveDecisions(profile, findings, "full");
-    const plan = planQuestions(decisions);
-    const questions = [...plan.selected.map(({ question }) => question), ...plan.remaining];
-    const warnings = result.partial ? ["Some findings could not be validated or the extraction reached a limit."] : [];
+    const warnings = ["Experimental automated review. Verify the source before using these findings to commit to work."];
+    if (result.partial) warnings.push("Some findings could not be validated or the extraction reached a limit.");
     if (segmentSource(source).some(({ text }) => hasNonLatinPassage(text))) warnings.push("Verify passages outside English manually.");
+    const review: Review = {
+      id: crypto.randomUUID(), source, profile, mode: "full", findings, decisions,
+      questions: [], witnesses: [], witnessSeeds: [], warnings,
+      meta: { analysisStatus: result.partial ? "partial" : "complete", ruleVersion: HYBRID_RULE_VERSION },
+    };
+    const witnesses = reviewWitnesses(review);
+    const plan = reviewQuestions({ ...review, witnesses });
     return {
       ok: true,
-      review: {
-        id: crypto.randomUUID(), source, profile, mode: "full", findings, decisions,
-        questions, witnesses: deriveWitnesses(source, decisions, findings, "full", true), witnessSeeds: [],
-        warnings,
-        meta: { analysisStatus: result.partial ? "partial" : "complete", ruleVersion: RELEASE_RULE_VERSION },
-      },
-      meta: { ruleVersion: RELEASE_RULE_VERSION },
+      review: { ...review, witnesses, questions: [...plan.selected.map(({ question }) => question), ...plan.remaining] },
+      meta: { ruleVersion: HYBRID_RULE_VERSION },
     };
   } catch (error) {
     const code = error instanceof ProviderFailure ? error.code : "PROVIDER_UNAVAILABLE";

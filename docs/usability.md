@@ -14,3 +14,9 @@ The v2 plan targets 5–8 consenting participants. This record covers a structur
 The local Edge walkthrough measured 55 ms from Basic Review activation to the result heading and 26 ms from saving the selected segment to the updated checklist. These are one-browser automation samples that include UI assertion time. The plan's 30% median time benefit and participant task-completion targets remain unmeasured.
 
 The deployed walkthrough exposed a navigation friction point. A source highlight moved back to the original text without a direct way back to the finding. The release adds a Back to finding action that restores scroll position and keyboard focus to the citation. The review editing and copy controls completed the scripted and deployed checks.
+
+## Hackathon fix verification
+
+The browser suite tests three decisions on fresh synthetic requests at 360 px. It captures exact source highlights, verifies keyboard focus return, checks that hypothetical work stays out of the checklist, and records attested answers for booking, sign-in roles and page scope. It also tests pending and approved scope changes, compares downloaded Markdown with the visible outputs, and generates a PDF via the browser print styles. The cases exercise Basic Review with browser networking turned off after initial load.
+
+No consenting participants were available for the paired study. A future session can pair two similarly sized synthetic requests, alternate which is reviewed manually first, and record elapsed time, completion, missed critical decisions and unsupported assumptions. Ask participants for consent before collecting any personal data. Keep assisted browser timings separate from participant measurements.

@@ -1,11 +1,12 @@
 import type { Finding, Question, Review } from "./review";
 
 const labels: Record<Finding["provenance"]["kind"], string> = {
-  machine_source: "Original request", user_source: "Original request, user-selected quote",
+  machine_source: "Original request, automated suggestion", rule_source: "Original request, source rule", user_source: "Original request, user-selected quote",
   client_attested: "Client answer, attested by user", user_draft: "User draft", none: "No evidence",
 };
 
-export const provenanceLabel = (finding: Finding) => labels[finding.provenance.kind];
+export const provenanceLabel = (finding: Finding) => finding.provenance.kind === "client_attested" && finding.provenance.followUp
+  ? "Client follow-up, attested by user" : labels[finding.provenance.kind];
 
 function line(finding: Finding, prefix = "-") {
   return `${prefix} [${finding.modality}] ${finding.value} (${provenanceLabel(finding)})`;
@@ -53,7 +54,7 @@ export function formatDraft(review: Review) {
 
 export function formatChecklist(review: Review) {
   const tasks = review.findings.filter(({ status, modality, category, owner }) => status === "Confirmed"
-    && modality === "required" && owner === "builder" && ["deliverable", "feature", "responsibility"].includes(category));
+    && modality === "required" && owner === "builder" && ["deliverable", "feature", "responsibility", "content"].includes(category));
   return ["Builder checklist", ...heading(review), "",
     ...(tasks.length ? tasks.map((row) => line(row, "[ ]")) : ["No confirmed required builder tasks from this review."]),
   ].join("\n");
@@ -61,4 +62,11 @@ export function formatChecklist(review: Review) {
 
 export function formatQuestions(review: Review, selected: readonly Question[] = review.questions.slice(0, 5)) {
   return selected.map(({ text }, index) => `${index + 1}. ${text}`).join("\n");
+}
+
+export function formatMarkdown(review: Review, selected: readonly Question[]) {
+  const sections = [formatDraft(review), formatChecklist(review), formatQuestions(review, selected)];
+  const fence = "`".repeat(Math.max(3, ...sections.flatMap((section) => [...section.matchAll(/`+/g)].map(([match]) => match.length + 1))));
+  return ["# BriefReady scope review", ...sections.map((contents, index) =>
+    `## ${["Draft brief", "Builder checklist", "Questions to send"][index]}\n\n${fence}\n${contents || "No clarification questions."}\n${fence}`)].join("\n\n") + "\n";
 }

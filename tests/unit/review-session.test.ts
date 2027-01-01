@@ -38,8 +38,8 @@ describe("editable review projection", () => {
   });
 
   it("turns a substantive edit into an unclear draft and retains the original exact quote", () => {
-    const original = authored(makeManualFinding(source, fields, "", span("Add a contact form.")));
-    const session = reduceSession(initial(), { type: "save", finding: original });
+    const session = initial();
+    const original = session.findings.find(({ value }) => value === "Add a contact form.")!;
     const finding = authored(makeManualFinding(source, fields, "Add a booking system."));
     const edited = reduceSession(session, { type: "save", finding, replaces: original.id })!;
     expect(edited.original.source).toBe(source);

@@ -10,6 +10,13 @@ import { applyTextareaEdit, normalizeTextareaValue, replaceTextareaRange } from 
 import { ReviewResults } from "./review-results";
 
 const example = "We need a website for our community bakery so people can ask about custom cakes. Please include a contact form. No online payments. A gallery would be nice. We’ll supply the logo. Can it go live ASAP?";
+const scenarios = [
+  { label: "Vague request", source: "Build a modern website quickly." },
+  { label: "Conflicting dates", source: "Build a website for the community library. Launch on 12 March. Launch on 19 March." },
+  { label: "Optional and excluded work", source: "Add a gallery. No online payments. A blog is optional." },
+  { label: "Booking clarification", source: "Build a restaurant website with online booking." },
+  { label: "Follow-up comparison", source: "No payments. Add a gallery. Add a contact form." },
+];
 
 export function RequestWorkspace({ liveReview = false, basicReview = false }: { liveReview?: boolean; basicReview?: boolean }) {
   const canReview = liveReview || basicReview;
@@ -250,6 +257,13 @@ export function RequestWorkspace({ liveReview = false, basicReview = false }: { 
             inputRef.current?.focus();
           }}>Load synthetic example</button>
         </div>
+        {canReview && <details className="mt-2 text-sm">
+          <summary className="cursor-pointer font-medium">More synthetic examples</summary>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {scenarios.map(({ label, source: exampleSource }) => <button className="action" type="button" key={label} disabled={source.length > 0}
+              onClick={() => { updateSource(exampleSource); inputRef.current?.focus(); }}>{label}</button>)}
+          </div>
+        </details>}
         <textarea
           id="client-request"
           ref={inputRef}

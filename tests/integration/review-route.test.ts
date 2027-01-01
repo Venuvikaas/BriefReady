@@ -44,6 +44,7 @@ describe("review route", () => {
     expect(result.review.findings).toMatchObject([
       { status: "Confirmed", value: "Add a contact form.", modality: "required" },
       { status: "Confirmed", value: "No online payments.", modality: "excluded" },
+      { status: "Unclear", key: "deadline", value: "Can it go live ASAP?" },
     ]);
     expect(result.review.decisions).toEqual(expect.arrayContaining([
       expect.objectContaining({ key: "scope.pages_or_screens", status: "Missing" }),
@@ -82,7 +83,10 @@ describe("review route", () => {
       const result = reviewResponseSchema.parse(await response.json());
       expect(result).toMatchObject({ ok: true, meta: { reasonCode: code }, review: { mode: "basic", source } });
       if (!result.ok) return;
-      expect(result.review.findings.some(({ status }) => status === "Confirmed")).toBe(false);
+      expect(result.review.findings.filter(({ status }) => status === "Confirmed")).toMatchObject([
+        { value: "Add a contact form.", provenance: { kind: "rule_source" } },
+        { value: "No online payments.", provenance: { kind: "rule_source" } },
+      ]);
       expect(extract).toHaveBeenCalledTimes(1);
     },
   );
@@ -97,7 +101,8 @@ describe("review route", () => {
     const result = reviewResponseSchema.parse(await response.json());
     expect(result).toMatchObject({ ok: true, review: { mode: "full", meta: { analysisStatus: "partial" } } });
     if (!result.ok) return;
-    expect(result.review.findings).toHaveLength(1);
+    expect(result.review.findings).toHaveLength(3);
+    expect(result.review.findings.every(({ provenance }) => provenance.kind === "rule_source")).toBe(true);
   });
 
   it("keeps a clearly out-of-scope language in Basic Review without a provider call", async () => {

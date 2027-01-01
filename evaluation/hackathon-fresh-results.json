@@ -1,0 +1,3658 @@
+{
+  "summary": {
+    "metadata": {
+      "splitHash": "bc5aaff8cb2eaff33644d772d98e09bd5d2ee98f49fc48b0e682be54d980804f",
+      "provenance": "AI-authored synthetic fixtures and AI-assisted label checks",
+      "model": "openai/gpt-oss-120b",
+      "prompt": "dev-4",
+      "completionLimit": 3000,
+      "timeoutMs": 20000,
+      "localRules": "basic-2",
+      "hybridRules": "hybrid-1",
+      "previousRules": "p1-2"
+    },
+    "local": {
+      "cases": 12,
+      "outcomes": {
+        "full": 0,
+        "partial": 0,
+        "basic": 12,
+        "failure": 0
+      },
+      "totals": {
+        "explicit": 61,
+        "recovered": 51,
+        "confirmed": 51,
+        "unsupported": 0,
+        "exact": 51,
+        "critical": 47,
+        "covered": 47,
+        "witnessEligible": 41,
+        "witnessCount": 41,
+        "witnessValid": 38
+      },
+      "rankingWeight": {
+        "singleton": 155,
+        "static": 147,
+        "greedy": 160
+      },
+      "totalMs": {
+        "p50": 0,
+        "p95": 39
+      },
+      "fullMs": null
+    },
+    "providerCalls": 12,
+    "providerMs": {
+      "p50": 1699,
+      "p95": 2901
+    },
+    "tokens": {
+      "input": 20104,
+      "output": 14952
+    },
+    "previous": {
+      "cases": 12,
+      "outcomes": {
+        "full": 12,
+        "partial": 0,
+        "basic": 0,
+        "failure": 0
+      },
+      "totals": {
+        "explicit": 61,
+        "recovered": 42,
+        "confirmed": 44,
+        "unsupported": 2,
+        "exact": 44,
+        "critical": 47,
+        "covered": 47,
+        "witnessEligible": 41,
+        "witnessCount": 35,
+        "witnessValid": 33
+      },
+      "rankingWeight": {
+        "singleton": 159,
+        "static": 152,
+        "greedy": 167
+      },
+      "totalMs": {
+        "p50": 1700,
+        "p95": 2901
+      },
+      "fullMs": {
+        "p50": 1700,
+        "p95": 2901
+      }
+    },
+    "hybrid": {
+      "cases": 12,
+      "outcomes": {
+        "full": 12,
+        "partial": 0,
+        "basic": 0,
+        "failure": 0
+      },
+      "totals": {
+        "explicit": 61,
+        "recovered": 51,
+        "confirmed": 51,
+        "unsupported": 0,
+        "exact": 51,
+        "critical": 47,
+        "covered": 47,
+        "witnessEligible": 41,
+        "witnessCount": 39,
+        "witnessValid": 37
+      },
+      "rankingWeight": {
+        "singleton": 157,
+        "static": 147,
+        "greedy": 162
+      },
+      "totalMs": {
+        "p50": 1700,
+        "p95": 2901
+      },
+      "fullMs": {
+        "p50": 1700,
+        "p95": 2901
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "repair-cafe",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 39,
+        "explicit": 6,
+        "recovered": 6,
+        "confirmed": 6,
+        "unsupported": 0,
+        "exact": 6,
+        "rubric": [
+          {
+            "citation": "We need a website so neighbours can find repair sessions.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Include an enquiry form.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "A photo gallery is optional.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "optional",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "No ticket sales.",
+            "key": "scope.features",
+            "owner": "not_applicable",
+            "modality": "excluded",
+            "labels": [
+              3
+            ],
+            "exact": true
+          },
+          {
+            "citation": "You will write the workshop copy.",
+            "key": "client.content",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              4
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Launch on 8 April.",
+            "key": "deadline",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              5
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 4,
+        "covered": 4,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 14
+          },
+          {
+            "method": "static",
+            "weight": 12
+          },
+          {
+            "method": "greedy",
+            "weight": 15
+          }
+        ],
+        "witnessEligible": 4,
+        "witnessCount": 4,
+        "witnessValid": 4,
+        "witnesses": [
+          {
+            "decisionId": "scope.pages_or_screens",
+            "quote": "Include an enquiry form.",
+            "choice": "One view or several views",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "scope.features",
+            "quote": "Include an enquiry form.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "acceptance",
+            "quote": "Include an enquiry form.",
+            "choice": "Function review or defined acceptance tests",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "client.content",
+            "quote": "Include an enquiry form.",
+            "choice": "Who owns the remaining materials",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 15,
+          "explicit": 6,
+          "recovered": 5,
+          "confirmed": 5,
+          "unsupported": 0,
+          "exact": 5,
+          "rubric": [
+            {
+              "citation": "We need a website so neighbours can find repair sessions.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Include an enquiry form.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "A photo gallery is optional.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "optional",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "You will write the workshop copy.",
+              "key": "client.content",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Launch on 8 April.",
+              "key": "deadline",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                5
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 14
+            },
+            {
+              "method": "static",
+              "weight": 12
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 4,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": "Include an enquiry form.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Include an enquiry form.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Include an enquiry form.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Include an enquiry form.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 3,
+          "explicit": 6,
+          "recovered": 6,
+          "confirmed": 6,
+          "unsupported": 0,
+          "exact": 6,
+          "rubric": [
+            {
+              "citation": "We need a website so neighbours can find repair sessions.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Include an enquiry form.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "A photo gallery is optional.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "optional",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "No ticket sales.",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                3
+              ],
+              "exact": true
+            },
+            {
+              "citation": "You will write the workshop copy.",
+              "key": "client.content",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Launch on 8 April.",
+              "key": "deadline",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                5
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 14
+            },
+            {
+              "method": "static",
+              "weight": 12
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 4,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Include an enquiry form.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.features",
+              "quote": "Include an enquiry form.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Include an enquiry form.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Include an enquiry form.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 2832,
+        "tokens": {
+          "inputTokens": 1671,
+          "outputTokens": 1194
+        }
+      }
+    },
+    {
+      "id": "grain-inventory",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 3,
+        "explicit": 6,
+        "recovered": 6,
+        "confirmed": 6,
+        "unsupported": 0,
+        "exact": 6,
+        "rubric": [
+          {
+            "citation": "Build a dashboard for the mill team to see grain stock.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Use exactly 2 screens.",
+            "key": "scope.pages_or_screens",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Add barcode scanning.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "No file uploads.",
+            "key": "scope.features",
+            "owner": "not_applicable",
+            "modality": "excluded",
+            "labels": [
+              3
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Keep hosting on our intranet.",
+            "key": "constraints.platform",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              4
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Acceptance means the list matches the stock sheet.",
+            "key": "acceptance",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              5
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 2,
+        "covered": 2,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 7
+          },
+          {
+            "method": "static",
+            "weight": 7
+          },
+          {
+            "method": "greedy",
+            "weight": 7
+          }
+        ],
+        "witnessEligible": 2,
+        "witnessCount": 2,
+        "witnessValid": 2,
+        "witnesses": [
+          {
+            "decisionId": "scope.features",
+            "quote": "Add barcode scanning.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "deadline:unspecified",
+            "quote": "Add barcode scanning.",
+            "choice": "Fixed date or flexible window",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 3,
+          "explicit": 6,
+          "recovered": 5,
+          "confirmed": 5,
+          "unsupported": 0,
+          "exact": 5,
+          "rubric": [
+            {
+              "citation": "Build a dashboard for the mill team to see grain stock.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Use exactly 2 screens.",
+              "key": "scope.pages_or_screens",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Add barcode scanning.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Keep hosting on our intranet.",
+              "key": "constraints.platform",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Acceptance means the list matches the stock sheet.",
+              "key": "acceptance",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                5
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 2,
+          "covered": 2,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 7
+            },
+            {
+              "method": "static",
+              "weight": 7
+            },
+            {
+              "method": "greedy",
+              "weight": 7
+            }
+          ],
+          "witnessEligible": 2,
+          "witnessCount": 2,
+          "witnessValid": 2,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": " Add barcode scanning.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "deadline:unspecified",
+              "quote": " Add barcode scanning.",
+              "choice": "Fixed date or flexible window",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 6,
+          "recovered": 6,
+          "confirmed": 6,
+          "unsupported": 0,
+          "exact": 6,
+          "rubric": [
+            {
+              "citation": "Build a dashboard for the mill team to see grain stock.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Use exactly 2 screens.",
+              "key": "scope.pages_or_screens",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add barcode scanning.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "No file uploads.",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                3
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Keep hosting on our intranet.",
+              "key": "constraints.platform",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Acceptance means the list matches the stock sheet.",
+              "key": "acceptance",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                5
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 2,
+          "covered": 2,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 7
+            },
+            {
+              "method": "static",
+              "weight": 7
+            },
+            {
+              "method": "greedy",
+              "weight": 7
+            }
+          ],
+          "witnessEligible": 2,
+          "witnessCount": 2,
+          "witnessValid": 2,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": "Add barcode scanning.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "deadline:unspecified",
+              "quote": "Add barcode scanning.",
+              "choice": "Fixed date or flexible window",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1460,
+        "tokens": {
+          "inputTokens": 1676,
+          "outputTokens": 1153
+        }
+      }
+    },
+    {
+      "id": "optician",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 0,
+        "explicit": 5,
+        "recovered": 4,
+        "confirmed": 4,
+        "unsupported": 0,
+        "exact": 4,
+        "rubric": [
+          {
+            "citation": "Build an optician website with online booking.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Build an optician website with online booking.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "We supply photos.",
+            "key": "client.content",
+            "owner": "client",
+            "modality": "required",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Draft by 5 June.",
+            "key": "deadline",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              4
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 5,
+        "covered": 5,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 15
+          },
+          {
+            "method": "static",
+            "weight": 15
+          },
+          {
+            "method": "greedy",
+            "weight": 15
+          }
+        ],
+        "witnessEligible": 4,
+        "witnessCount": 4,
+        "witnessValid": 4,
+        "witnesses": [
+          {
+            "decisionId": "scope.features",
+            "quote": "Build an optician website with online booking.",
+            "choice": "Booking request or instant reservation",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "scope.pages_or_screens",
+            "quote": "Build an optician website with online booking.",
+            "choice": "One view or several views",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "acceptance",
+            "quote": "Build an optician website with online booking.",
+            "choice": "Function review or defined acceptance tests",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "client.content",
+            "quote": "Build an optician website with online booking.",
+            "choice": "Who owns the remaining materials",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 5,
+          "recovered": 2,
+          "confirmed": 3,
+          "unsupported": 1,
+          "exact": 3,
+          "rubric": [
+            {
+              "citation": "online booking",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [],
+              "exact": true
+            },
+            {
+              "citation": "We supply photos.",
+              "key": "client.content",
+              "owner": "client",
+              "modality": "required",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Draft by 5 June.",
+              "key": "deadline",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 5,
+          "covered": 5,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 17
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 4,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": "online booking",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "online booking",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "online booking",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "online booking",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 5,
+          "recovered": 4,
+          "confirmed": 4,
+          "unsupported": 0,
+          "exact": 4,
+          "rubric": [
+            {
+              "citation": "Build an optician website with online booking.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Build an optician website with online booking.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "We supply photos.",
+              "key": "client.content",
+              "owner": "client",
+              "modality": "required",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Draft by 5 June.",
+              "key": "deadline",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 5,
+          "covered": 5,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 4,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": "Build an optician website with online booking.",
+              "choice": "Booking request or instant reservation",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Build an optician website with online booking.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Build an optician website with online booking.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Build an optician website with online booking.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1699,
+        "tokens": {
+          "inputTokens": 1671,
+          "outputTokens": 1305
+        }
+      }
+    },
+    {
+      "id": "school-co-op",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 0,
+        "explicit": 4,
+        "recovered": 4,
+        "confirmed": 4,
+        "unsupported": 0,
+        "exact": 4,
+        "rubric": [
+          {
+            "citation": "Create a website to show the co-op's school uniforms.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "No checkout",
+            "key": "scope.features",
+            "owner": "not_applicable",
+            "modality": "excluded",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "add a searchable catalogue.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "The only page is Uniforms.",
+            "key": "scope.pages_or_screens",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              3
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 4,
+        "covered": 4,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 13
+          },
+          {
+            "method": "static",
+            "weight": 12
+          },
+          {
+            "method": "greedy",
+            "weight": 13
+          }
+        ],
+        "witnessEligible": 3,
+        "witnessCount": 4,
+        "witnessValid": 3,
+        "witnesses": [
+          {
+            "decisionId": "scope.features",
+            "quote": "add a searchable catalogue.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "deadline:unspecified",
+            "quote": "add a searchable catalogue.",
+            "choice": "Fixed date or flexible window",
+            "eligible": false,
+            "exact": true
+          },
+          {
+            "decisionId": "acceptance",
+            "quote": "add a searchable catalogue.",
+            "choice": "Function review or defined acceptance tests",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "client.content",
+            "quote": "add a searchable catalogue.",
+            "choice": "Who owns the remaining materials",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 4,
+          "recovered": 3,
+          "confirmed": 3,
+          "unsupported": 0,
+          "exact": 3,
+          "rubric": [
+            {
+              "citation": "Create a website to show the co-op's school uniforms.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "No checkout, but add a searchable catalogue.",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "The only page is Uniforms.",
+              "key": "scope.pages_or_screens",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                3
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 13
+            },
+            {
+              "method": "static",
+              "weight": 13
+            },
+            {
+              "method": "greedy",
+              "weight": 13
+            }
+          ],
+          "witnessEligible": 3,
+          "witnessCount": 1,
+          "witnessValid": 1,
+          "witnesses": [
+            {
+              "decisionId": "client.content",
+              "quote": "Create a website to show the co-op's school uniforms.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 4,
+          "recovered": 4,
+          "confirmed": 4,
+          "unsupported": 0,
+          "exact": 4,
+          "rubric": [
+            {
+              "citation": "Create a website to show the co-op's school uniforms.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "No checkout",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "add a searchable catalogue.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "The only page is Uniforms.",
+              "key": "scope.pages_or_screens",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                3
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 13
+            },
+            {
+              "method": "static",
+              "weight": 12
+            },
+            {
+              "method": "greedy",
+              "weight": 13
+            }
+          ],
+          "witnessEligible": 3,
+          "witnessCount": 3,
+          "witnessValid": 3,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": "add a searchable catalogue.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "add a searchable catalogue.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "add a searchable catalogue.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1934,
+        "tokens": {
+          "inputTokens": 1673,
+          "outputTokens": 1320
+        }
+      }
+    },
+    {
+      "id": "chamber-mail",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 1,
+        "explicit": 6,
+        "recovered": 5,
+        "confirmed": 5,
+        "unsupported": 0,
+        "exact": 5,
+        "rubric": [
+          {
+            "citation": "Website for the chamber to collect membership enquiries.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Add a contact form.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Route form submissions to the membership inbox.",
+            "key": "feature.form_destination",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Use WordPress.",
+            "key": "constraints.platform",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              3
+            ],
+            "exact": true
+          },
+          {
+            "citation": "We will provide all copy and images by 16 May.",
+            "key": "client.content",
+            "owner": "client",
+            "modality": "required",
+            "labels": [
+              5
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 4,
+        "covered": 4,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 14
+          },
+          {
+            "method": "static",
+            "weight": 12
+          },
+          {
+            "method": "greedy",
+            "weight": 15
+          }
+        ],
+        "witnessEligible": 4,
+        "witnessCount": 4,
+        "witnessValid": 4,
+        "witnesses": [
+          {
+            "decisionId": "scope.pages_or_screens",
+            "quote": "Add a contact form.",
+            "choice": "One view or several views",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "scope.features",
+            "quote": "Add a contact form.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "deadline:unspecified",
+            "quote": "Add a contact form.",
+            "choice": "Fixed date or flexible window",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "acceptance",
+            "quote": "Add a contact form.",
+            "choice": "Function review or defined acceptance tests",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 6,
+          "recovered": 6,
+          "confirmed": 6,
+          "unsupported": 0,
+          "exact": 6,
+          "rubric": [
+            {
+              "citation": "Website for the chamber to collect membership enquiries.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add a contact form.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Route form submissions to the membership inbox.",
+              "key": "feature.form_destination",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Use WordPress.",
+              "key": "constraints.platform",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                3
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Our spending cap is GBP 600.",
+              "key": "constraints.budget",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                4
+              ],
+              "exact": true
+            },
+            {
+              "citation": "We will provide all copy and images by 16 May.",
+              "key": "client.content",
+              "owner": "client",
+              "modality": "required",
+              "labels": [
+                5
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 13
+            },
+            {
+              "method": "static",
+              "weight": 12
+            },
+            {
+              "method": "greedy",
+              "weight": 13
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 3,
+          "witnessValid": 3,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": "Add a contact form.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Add a contact form.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Add a contact form.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 6,
+          "recovered": 5,
+          "confirmed": 5,
+          "unsupported": 0,
+          "exact": 5,
+          "rubric": [
+            {
+              "citation": "Website for the chamber to collect membership enquiries.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add a contact form.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Route form submissions to the membership inbox.",
+              "key": "feature.form_destination",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Use WordPress.",
+              "key": "constraints.platform",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                3
+              ],
+              "exact": true
+            },
+            {
+              "citation": "We will provide all copy and images by 16 May.",
+              "key": "client.content",
+              "owner": "client",
+              "modality": "required",
+              "labels": [
+                5
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 14
+            },
+            {
+              "method": "static",
+              "weight": 12
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 3,
+          "witnessValid": 3,
+          "witnesses": [
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Add a contact form.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.features",
+              "quote": "Add a contact form.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Add a contact form.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 2010,
+        "tokens": {
+          "inputTokens": 1678,
+          "outputTokens": 1401
+        }
+      }
+    },
+    {
+      "id": "screen-count",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 2,
+        "explicit": 4,
+        "recovered": 2,
+        "confirmed": 2,
+        "unsupported": 0,
+        "exact": 2,
+        "rubric": [
+          {
+            "citation": "Develop a web app to dispatch harbour crew.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Include login and notifications.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              1
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 4,
+        "covered": 4,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 14
+          },
+          {
+            "method": "static",
+            "weight": 12
+          },
+          {
+            "method": "greedy",
+            "weight": 15
+          }
+        ],
+        "witnessEligible": 3,
+        "witnessCount": 3,
+        "witnessValid": 3,
+        "witnesses": [
+          {
+            "decisionId": "feature.auth_roles",
+            "quote": "Include login and notifications.",
+            "choice": "Shared access or role-based access",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "scope.features",
+            "quote": "Include login and notifications.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "acceptance",
+            "quote": "Include login and notifications.",
+            "choice": "Function review or defined acceptance tests",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 4,
+          "recovered": 2,
+          "confirmed": 2,
+          "unsupported": 0,
+          "exact": 2,
+          "rubric": [
+            {
+              "citation": "Develop a web app to dispatch harbour crew.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Include login and notifications.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 14
+            },
+            {
+              "method": "static",
+              "weight": 12
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 3,
+          "witnessCount": 2,
+          "witnessValid": 2,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": " Include login and notifications.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": " Include login and notifications.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 4,
+          "recovered": 2,
+          "confirmed": 2,
+          "unsupported": 0,
+          "exact": 2,
+          "rubric": [
+            {
+              "citation": "Develop a web app to dispatch harbour crew.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Include login and notifications.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 14
+            },
+            {
+              "method": "static",
+              "weight": 12
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 3,
+          "witnessCount": 3,
+          "witnessValid": 3,
+          "witnesses": [
+            {
+              "decisionId": "feature.auth_roles",
+              "quote": "Include login and notifications.",
+              "choice": "Shared access or role-based access",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.features",
+              "quote": "Include login and notifications.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Include login and notifications.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1848,
+        "tokens": {
+          "inputTokens": 1679,
+          "outputTokens": 1464
+        }
+      }
+    },
+    {
+      "id": "food-orders",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 0,
+        "explicit": 6,
+        "recovered": 3,
+        "confirmed": 3,
+        "unsupported": 0,
+        "exact": 3,
+        "rubric": [
+          {
+            "citation": "Build a website so customers can place online orders.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Add email updates, if possible.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "optional",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Use the current charcoal background.",
+            "key": "design.direction",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              4
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 5,
+        "covered": 5,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 15
+          },
+          {
+            "method": "static",
+            "weight": 15
+          },
+          {
+            "method": "greedy",
+            "weight": 15
+          }
+        ],
+        "witnessEligible": 5,
+        "witnessCount": 4,
+        "witnessValid": 4,
+        "witnesses": [
+          {
+            "decisionId": "scope.pages_or_screens",
+            "quote": "Build a website so customers can place online orders.",
+            "choice": "One view or several views",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "scope.features",
+            "quote": "Build a website so customers can place online orders.",
+            "choice": "Enquiry or transactional checkout",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "deadline:unspecified",
+            "quote": "Build a website so customers can place online orders.",
+            "choice": "Fixed date or flexible window",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "client.content",
+            "quote": "Build a website so customers can place online orders.",
+            "choice": "Who owns the remaining materials",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 6,
+          "recovered": 3,
+          "confirmed": 4,
+          "unsupported": 1,
+          "exact": 4,
+          "rubric": [
+            {
+              "citation": "Build a website so customers can place online orders.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add email updates, if possible.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "optional",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Let the vendor choose the hosting provider.",
+              "key": "constraints.platform",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [],
+              "exact": true
+            },
+            {
+              "citation": "Use the current charcoal background.",
+              "key": "design.direction",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 5,
+          "covered": 5,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 5,
+          "witnessCount": 3,
+          "witnessValid": 3,
+          "witnesses": [
+            {
+              "decisionId": "deadline:unspecified",
+              "quote": "Build a website so customers can place online orders.",
+              "choice": "Fixed date or flexible window",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Build a website so customers can place online orders.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Build a website so customers can place online orders.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 6,
+          "recovered": 3,
+          "confirmed": 3,
+          "unsupported": 0,
+          "exact": 3,
+          "rubric": [
+            {
+              "citation": "Build a website so customers can place online orders.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add email updates, if possible.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "optional",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Use the current charcoal background.",
+              "key": "design.direction",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 5,
+          "covered": 5,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 5,
+          "witnessCount": 4,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Build a website so customers can place online orders.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.features",
+              "quote": "Build a website so customers can place online orders.",
+              "choice": "Enquiry or transactional checkout",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "deadline:unspecified",
+              "quote": "Build a website so customers can place online orders.",
+              "choice": "Fixed date or flexible window",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Build a website so customers can place online orders.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1566,
+        "tokens": {
+          "inputTokens": 1666,
+          "outputTokens": 1086
+        }
+      }
+    },
+    {
+      "id": "exhibit-editing",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 0,
+        "explicit": 5,
+        "recovered": 4,
+        "confirmed": 4,
+        "unsupported": 0,
+        "exact": 4,
+        "rubric": [
+          {
+            "citation": "Make a website for the travelling exhibit.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Add a site search.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "No user accounts.",
+            "key": "scope.features",
+            "owner": "not_applicable",
+            "modality": "excluded",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "We approve it if a test visitor can search the catalogue.",
+            "key": "acceptance",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              4
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 4,
+        "covered": 4,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 13
+          },
+          {
+            "method": "static",
+            "weight": 13
+          },
+          {
+            "method": "greedy",
+            "weight": 13
+          }
+        ],
+        "witnessEligible": 4,
+        "witnessCount": 4,
+        "witnessValid": 4,
+        "witnesses": [
+          {
+            "decisionId": "scope.pages_or_screens",
+            "quote": "Add a site search.",
+            "choice": "One view or several views",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "scope.features",
+            "quote": "Add a site search.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "deadline:unspecified",
+            "quote": "Add a site search.",
+            "choice": "Fixed date or flexible window",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "client.content",
+            "quote": "Add a site search.",
+            "choice": "Who owns the remaining materials",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 5,
+          "recovered": 3,
+          "confirmed": 3,
+          "unsupported": 0,
+          "exact": 3,
+          "rubric": [
+            {
+              "citation": "Make a website for the travelling exhibit.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add a site search.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Please use the attached colour palette.",
+              "key": "design.direction",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                3
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 5,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": "Add a site search.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "deadline:unspecified",
+              "quote": "Add a site search.",
+              "choice": "Fixed date or flexible window",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Add a site search.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": false,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Add a site search.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Add a site search.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 5,
+          "recovered": 4,
+          "confirmed": 4,
+          "unsupported": 0,
+          "exact": 4,
+          "rubric": [
+            {
+              "citation": "Make a website for the travelling exhibit.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add a site search.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "No user accounts.",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "We approve it if a test visitor can search the catalogue.",
+              "key": "acceptance",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 4,
+          "covered": 4,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 13
+            },
+            {
+              "method": "static",
+              "weight": 13
+            },
+            {
+              "method": "greedy",
+              "weight": 13
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 4,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Add a site search.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.features",
+              "quote": "Add a site search.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "deadline:unspecified",
+              "quote": "Add a site search.",
+              "choice": "Fixed date or flexible window",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Add a site search.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1483,
+        "tokens": {
+          "inputTokens": 1675,
+          "outputTokens": 1068
+        }
+      }
+    },
+    {
+      "id": "health-fair",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 0,
+        "explicit": 3,
+        "recovered": 3,
+        "confirmed": 3,
+        "unsupported": 0,
+        "exact": 3,
+        "rubric": [
+          {
+            "citation": "Build a website for the neighbourhood health fair.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Add a gallery.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Do not add online payments.",
+            "key": "scope.features",
+            "owner": "not_applicable",
+            "modality": "excluded",
+            "labels": [
+              2
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 5,
+        "covered": 5,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 15
+          },
+          {
+            "method": "static",
+            "weight": 15
+          },
+          {
+            "method": "greedy",
+            "weight": 16
+          }
+        ],
+        "witnessEligible": 4,
+        "witnessCount": 4,
+        "witnessValid": 4,
+        "witnesses": [
+          {
+            "decisionId": "scope.pages_or_screens",
+            "quote": "Add a gallery.",
+            "choice": "One view or several views",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "scope.features",
+            "quote": "Add a gallery.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "acceptance",
+            "quote": "Add a gallery.",
+            "choice": "Function review or defined acceptance tests",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "client.content",
+            "quote": "Add a gallery.",
+            "choice": "Who owns the remaining materials",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 3,
+          "recovered": 3,
+          "confirmed": 3,
+          "unsupported": 0,
+          "exact": 3,
+          "rubric": [
+            {
+              "citation": "Build a website for the neighbourhood health fair.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Add a gallery.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Do not add online payments.",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                2
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 5,
+          "covered": 5,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 16
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 4,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": " Add a gallery.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": " Add a gallery.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": " Add a gallery.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": " Add a gallery.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 3,
+          "recovered": 3,
+          "confirmed": 3,
+          "unsupported": 0,
+          "exact": 3,
+          "rubric": [
+            {
+              "citation": "Build a website for the neighbourhood health fair.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add a gallery.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Do not add online payments.",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                2
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 5,
+          "covered": 5,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 16
+            }
+          ],
+          "witnessEligible": 4,
+          "witnessCount": 4,
+          "witnessValid": 4,
+          "witnesses": [
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Add a gallery.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.features",
+              "quote": "Add a gallery.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Add a gallery.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Add a gallery.",
+              "choice": "Who owns the remaining materials",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 2901,
+        "tokens": {
+          "inputTokens": 1682,
+          "outputTokens": 1350
+        }
+      }
+    },
+    {
+      "id": "volunteer-shifts",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 1,
+        "explicit": 6,
+        "recovered": 6,
+        "confirmed": 6,
+        "unsupported": 0,
+        "exact": 6,
+        "rubric": [
+          {
+            "citation": "Build an internal tool so ushers can view volunteer shifts.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Add sign-in.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Leads can manage shifts.",
+            "key": "feature.auth_roles",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Everyone else can view shifts.",
+            "key": "feature.auth_roles",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              3
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Include CSV export.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              4
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Delivery is flexible.",
+            "key": "deadline",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              5
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 3,
+        "covered": 3,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 10
+          },
+          {
+            "method": "static",
+            "weight": 10
+          },
+          {
+            "method": "greedy",
+            "weight": 10
+          }
+        ],
+        "witnessEligible": 3,
+        "witnessCount": 3,
+        "witnessValid": 3,
+        "witnesses": [
+          {
+            "decisionId": "scope.pages_or_screens",
+            "quote": "Add sign-in.",
+            "choice": "One view or several views",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "scope.features",
+            "quote": "Add sign-in.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "acceptance",
+            "quote": "Add sign-in.",
+            "choice": "Function review or defined acceptance tests",
+            "eligible": true,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 6,
+          "recovered": 3,
+          "confirmed": 3,
+          "unsupported": 0,
+          "exact": 3,
+          "rubric": [
+            {
+              "citation": "Build an internal tool so ushers can view volunteer shifts.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Add sign-in.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Include CSV export.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 3,
+          "covered": 3,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 14
+            },
+            {
+              "method": "static",
+              "weight": 12
+            },
+            {
+              "method": "greedy",
+              "weight": 15
+            }
+          ],
+          "witnessEligible": 3,
+          "witnessCount": 3,
+          "witnessValid": 3,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": " Add sign-in.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": " Add sign-in.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": " Add sign-in.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 6,
+          "recovered": 6,
+          "confirmed": 6,
+          "unsupported": 0,
+          "exact": 6,
+          "rubric": [
+            {
+              "citation": "Build an internal tool so ushers can view volunteer shifts.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Add sign-in.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Leads can manage shifts.",
+              "key": "feature.auth_roles",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Everyone else can view shifts.",
+              "key": "feature.auth_roles",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                3
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Include CSV export.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Delivery is flexible.",
+              "key": "deadline",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                5
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 3,
+          "covered": 3,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 10
+            },
+            {
+              "method": "static",
+              "weight": 10
+            },
+            {
+              "method": "greedy",
+              "weight": 10
+            }
+          ],
+          "witnessEligible": 3,
+          "witnessCount": 3,
+          "witnessValid": 3,
+          "witnesses": [
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Add sign-in.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.features",
+              "quote": "Add sign-in.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Add sign-in.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1467,
+        "tokens": {
+          "inputTokens": 1669,
+          "outputTokens": 1060
+        }
+      }
+    },
+    {
+      "id": "community-subtitles",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 0,
+        "explicit": 3,
+        "recovered": 2,
+        "confirmed": 2,
+        "unsupported": 0,
+        "exact": 2,
+        "rubric": [
+          {
+            "citation": "Create a website for a captioning group.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Budget is flexible.",
+            "key": "constraints.budget",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              2
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 5,
+        "covered": 5,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 15
+          },
+          {
+            "method": "static",
+            "weight": 15
+          },
+          {
+            "method": "greedy",
+            "weight": 16
+          }
+        ],
+        "witnessEligible": 3,
+        "witnessCount": 3,
+        "witnessValid": 2,
+        "witnesses": [
+          {
+            "decisionId": "scope.pages_or_screens",
+            "quote": "Create a website for a captioning group.",
+            "choice": "One view or several views",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "deadline:unspecified",
+            "quote": "Create a website for a captioning group.",
+            "choice": "Fixed date or flexible window",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "client.content",
+            "quote": "Create a website for a captioning group.",
+            "choice": "Who owns the remaining materials",
+            "eligible": false,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 3,
+          "recovered": 1,
+          "confirmed": 1,
+          "unsupported": 0,
+          "exact": 1,
+          "rubric": [
+            {
+              "citation": "Create a website for a captioning group.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 5,
+          "covered": 5,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 17
+            }
+          ],
+          "witnessEligible": 3,
+          "witnessCount": 3,
+          "witnessValid": 2,
+          "witnesses": [
+            {
+              "decisionId": "deadline:unspecified",
+              "quote": "Create a website for a captioning group.",
+              "choice": "Fixed date or flexible window",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Create a website for a captioning group.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Create a website for a captioning group.",
+              "choice": "Who owns the remaining materials",
+              "eligible": false,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 3,
+          "recovered": 2,
+          "confirmed": 2,
+          "unsupported": 0,
+          "exact": 2,
+          "rubric": [
+            {
+              "citation": "Create a website for a captioning group.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Budget is flexible.",
+              "key": "constraints.budget",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                2
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 5,
+          "covered": 5,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 15
+            },
+            {
+              "method": "static",
+              "weight": 15
+            },
+            {
+              "method": "greedy",
+              "weight": 16
+            }
+          ],
+          "witnessEligible": 3,
+          "witnessCount": 3,
+          "witnessValid": 2,
+          "witnesses": [
+            {
+              "decisionId": "scope.pages_or_screens",
+              "quote": "Create a website for a captioning group.",
+              "choice": "One view or several views",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "deadline:unspecified",
+              "quote": "Create a website for a captioning group.",
+              "choice": "Fixed date or flexible window",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "client.content",
+              "quote": "Create a website for a captioning group.",
+              "choice": "Who owns the remaining materials",
+              "eligible": false,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1449,
+        "tokens": {
+          "inputTokens": 1666,
+          "outputTokens": 1105
+        }
+      }
+    },
+    {
+      "id": "garden-tools",
+      "local": {
+        "outcome": "basic",
+        "projectionMs": 0,
+        "explicit": 7,
+        "recovered": 6,
+        "confirmed": 6,
+        "unsupported": 0,
+        "exact": 6,
+        "rubric": [
+          {
+            "citation": "Make a web app for neighbours to borrow garden tools.",
+            "key": "goal",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              0
+            ],
+            "exact": true
+          },
+          {
+            "citation": "No checkout.",
+            "key": "scope.features",
+            "owner": "not_applicable",
+            "modality": "excluded",
+            "labels": [
+              1
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Use the free tier.",
+            "key": "constraints.budget",
+            "owner": "not_applicable",
+            "modality": "stated",
+            "labels": [
+              2
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Include calendar and map.",
+            "key": "scope.features",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              3
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Draft by 2027-03-15.",
+            "key": "deadline",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              5
+            ],
+            "exact": true
+          },
+          {
+            "citation": "Handoff by 2027-03-31.",
+            "key": "deadline",
+            "owner": "builder",
+            "modality": "required",
+            "labels": [
+              6
+            ],
+            "exact": true
+          }
+        ],
+        "critical": 2,
+        "covered": 2,
+        "rankings": [
+          {
+            "method": "singleton",
+            "weight": 10
+          },
+          {
+            "method": "static",
+            "weight": 9
+          },
+          {
+            "method": "greedy",
+            "weight": 10
+          }
+        ],
+        "witnessEligible": 2,
+        "witnessCount": 2,
+        "witnessValid": 1,
+        "witnesses": [
+          {
+            "decisionId": "scope.features",
+            "quote": "Include calendar and map.",
+            "choice": "Whether to close the feature list now",
+            "eligible": true,
+            "exact": true
+          },
+          {
+            "decisionId": "acceptance",
+            "quote": "Include calendar and map.",
+            "choice": "Function review or defined acceptance tests",
+            "eligible": false,
+            "exact": true
+          }
+        ]
+      },
+      "paired": {
+        "previous": {
+          "outcome": "full",
+          "projectionMs": 0,
+          "explicit": 7,
+          "recovered": 6,
+          "confirmed": 6,
+          "unsupported": 0,
+          "exact": 6,
+          "rubric": [
+            {
+              "citation": "Make a web app for neighbours to borrow garden tools.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": " No checkout.",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Include calendar and map.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                3
+              ],
+              "exact": true
+            },
+            {
+              "citation": " For acceptance, a borrower must see a return date on the record.",
+              "key": "acceptance",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                4
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Draft by 2027-03-15.",
+              "key": "deadline",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                5
+              ],
+              "exact": true
+            },
+            {
+              "citation": " Handoff by 2027-03-31.",
+              "key": "deadline",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                6
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 2,
+          "covered": 2,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 9
+            },
+            {
+              "method": "static",
+              "weight": 9
+            },
+            {
+              "method": "greedy",
+              "weight": 9
+            }
+          ],
+          "witnessEligible": 2,
+          "witnessCount": 1,
+          "witnessValid": 1,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": " Include calendar and map.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            }
+          ]
+        },
+        "hybrid": {
+          "outcome": "full",
+          "projectionMs": 1,
+          "explicit": 7,
+          "recovered": 6,
+          "confirmed": 6,
+          "unsupported": 0,
+          "exact": 6,
+          "rubric": [
+            {
+              "citation": "Make a web app for neighbours to borrow garden tools.",
+              "key": "goal",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                0
+              ],
+              "exact": true
+            },
+            {
+              "citation": "No checkout.",
+              "key": "scope.features",
+              "owner": "not_applicable",
+              "modality": "excluded",
+              "labels": [
+                1
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Use the free tier.",
+              "key": "constraints.budget",
+              "owner": "not_applicable",
+              "modality": "stated",
+              "labels": [
+                2
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Include calendar and map.",
+              "key": "scope.features",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                3
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Draft by 2027-03-15.",
+              "key": "deadline",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                5
+              ],
+              "exact": true
+            },
+            {
+              "citation": "Handoff by 2027-03-31.",
+              "key": "deadline",
+              "owner": "builder",
+              "modality": "required",
+              "labels": [
+                6
+              ],
+              "exact": true
+            }
+          ],
+          "critical": 2,
+          "covered": 2,
+          "rankings": [
+            {
+              "method": "singleton",
+              "weight": 12
+            },
+            {
+              "method": "static",
+              "weight": 9
+            },
+            {
+              "method": "greedy",
+              "weight": 12
+            }
+          ],
+          "witnessEligible": 2,
+          "witnessCount": 2,
+          "witnessValid": 1,
+          "witnesses": [
+            {
+              "decisionId": "scope.features",
+              "quote": "Include calendar and map.",
+              "choice": "Whether to close the feature list now",
+              "eligible": true,
+              "exact": true
+            },
+            {
+              "decisionId": "acceptance",
+              "quote": "Include calendar and map.",
+              "choice": "Function review or defined acceptance tests",
+              "eligible": false,
+              "exact": true
+            }
+          ]
+        },
+        "providerMs": 1830,
+        "tokens": {
+          "inputTokens": 1698,
+          "outputTokens": 1446
+        }
+      }
+    }
+  ]
+}

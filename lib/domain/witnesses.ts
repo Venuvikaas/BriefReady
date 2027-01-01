@@ -4,7 +4,7 @@ import type { Decision, Finding, Review, Witness } from "./review.ts";
 
 function anchor(facts: readonly Finding[]): Evidence | undefined {
   for (const { status, provenance } of facts) {
-    if (status === "Confirmed" && (provenance.kind === "machine_source" || provenance.kind === "user_source")) return provenance.spans[0];
+    if (status === "Confirmed" && "spans" in provenance) return provenance.spans[0];
   }
 }
 

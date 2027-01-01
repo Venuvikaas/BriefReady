@@ -1,11 +1,12 @@
 import { useRef, useState, type Dispatch } from "react";
-import { formatChecklist, formatDraft, formatQuestions, provenanceLabel } from "@/lib/domain/review-output";
-import { projectReview, reduceSession, type ReviewSession } from "@/lib/domain/review-session";
+import { formatChecklist, formatDraft, formatMarkdown, formatQuestions, provenanceLabel } from "@/lib/domain/review-output";
+import { decisionId, projectReview, reduceSession, type ReviewSession } from "@/lib/domain/review-session";
 import type { Evidence } from "@/lib/domain/evidence";
-import { planQuestions } from "@/lib/domain/question-coverage";
+import { reviewQuestions } from "@/lib/domain/impact-review";
 import type { Question } from "@/lib/domain/review";
 import { profileSchema } from "@/lib/domain/schema";
 import { AnswerEditor, FindingEditor } from "./finding-editor";
+import { ScopeDeltaEditor } from "./scope-delta-editor";
 
 const profiles = { general: "General", website: "Website", simple_app: "Simple web app" };
 
@@ -80,15 +81,33 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
   const open = review.decisions.filter(({ status, applicability }) => status !== "Confirmed" && applicability !== "not_applicable");
   const blockers = open.filter(({ weight }) => weight === 3).length;
   const ignored = review.decisions.filter(({ applicability }) => applicability === "not_applicable");
-  const questionPlan = planQuestions(review.decisions, "greedy", session.questionEdits);
+  const questionPlan = reviewQuestions(review, session.questionEdits);
+  const selectedQuestions = questionPlan.selected.map(({ question }) => question);
   const decisionLabels = new Map(review.decisions.map(({ id, label }) => [id, label]));
+  const settled = review.decisions.filter((decision) => decision.status === "Confirmed"
+    && session.original.decisions.some(({ id, status }) => id === decision.id && status !== "Confirmed")
+    && review.findings.some((finding) => finding.provenance.kind === "client_attested" && finding.provenance.settlesDecision
+      && decisionId(finding.key, finding.context) === decision.id));
+  const draft = formatDraft(review);
+  const checklist = formatChecklist(review);
+  const questions = formatQuestions(review, selectedQuestions);
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([formatMarkdown(review, selectedQuestions)], { type: "text/markdown;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "briefready-scope-review.md";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+  }
 
   return (
     <section className="workspace-panel md:col-span-2" aria-labelledby="results-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold" id="results-heading">{review.mode === "basic" ? "Basic Review" : "Review findings"}</h2>
-          <p className="mt-1 text-sm text-muted" role="status">{open.length} open decisions · {blockers} blockers</p>
+          <p className="mt-1 text-sm text-muted" role="status">{open.length} open decisions · <strong className={blockers ? "text-amber-900" : undefined}>{blockers} blockers</strong></p>
+          {review.meta.analysisStatus === "partial" && <p className="text-sm font-semibold text-amber-900">Partial automated review</p>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label className="text-sm">Review project type <select className="ml-1 rounded-lg border border-line bg-white p-2" value={session.profile}
@@ -104,6 +123,12 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
           {review.warnings.map((warning) => <li key={warning}>{warning}</li>)}
         </ul>
       )}
+      {settled.length > 0 && <section className="mt-3 rounded-lg border border-line bg-green/5 p-3 text-sm" aria-label="Resolved after client answer">
+        <h3 className="font-semibold">Decisions settled after client answers</h3>
+        <ul>{settled.map((decision) => <li key={decision.id}>
+          {decision.label} · The clarification is closed. The outputs reflect the attested answer.
+        </li>)}</ul>
+      </section>}
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
         <h3 className="font-semibold">Findings</h3>
         <button type="button" className="action" disabled={review.findings.length >= 60} onClick={() => setEditor("new")}>Add finding</button>
@@ -126,7 +151,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
                     <blockquote className="my-1 text-sm whitespace-pre-wrap wrap-anywhere">{finding.value}</blockquote>
                     <p className="text-xs font-medium">{provenanceLabel(finding)}</p>
                     <p className="mt-1 text-xs text-muted">{finding.reason}</p>
-                    {(finding.provenance.kind === "machine_source" || finding.provenance.kind === "user_source") && (
+                    {"spans" in finding.provenance && (
                       <ul className="mt-2 space-y-1">{finding.provenance.spans.map((span, index) => <li key={`${span.start}-${span.end}-${index}`}>
                         <button type="button" className="text-left text-sm text-green underline" onClick={(event) => showEvidence(span, event.currentTarget)}>
                           {index === 0 ? "Highlight source" : `Highlight context ${index}`}
@@ -159,7 +184,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
         <h3 className="font-semibold">Open decisions</h3>
         {open.length === 0 && <p className="mt-2 text-sm text-muted">There are no open decisions in this review.</p>}
         <ul className="mt-2 grid gap-2 sm:grid-cols-2">
-          {open.map((decision) => <li key={decision.id} className="min-w-0 rounded-lg border border-line p-3">
+          {open.map((decision) => <li id={`decision-${decision.id}`} key={decision.id} className="min-w-0 scroll-mt-6 rounded-lg border border-line p-3">
             <h4 className="text-sm font-semibold">{decision.label}</h4>
             <p className="mt-1 text-xs text-muted">{decision.status} · {decision.reason}</p>
             {answerFor === decision.id ? <AnswerEditor key={decision.id} decision={decision} cancel={() => setAnswerFor(null)}
@@ -175,6 +200,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
           {label} · Not applicable <button type="button" className="action ml-2" onClick={() => dispatch({ type: "ignore", id })}>Reopen</button>
         </li>)}</ul>}
       </section>
+      <ScopeDeltaEditor session={session} dispatch={dispatch} />
       {session.history.length > 0 && <details className="mt-4 rounded-lg border border-line p-3 text-sm">
         <summary className="cursor-pointer font-medium">Previous findings ({session.history.length})</summary>
         <ul className="mt-2 space-y-2">{session.history.map(({ finding, reason }) => <li key={finding.id}>
@@ -182,24 +208,32 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
         </li>)}</ul>
       </details>}
       {review.witnesses.length > 0 && <section className="mt-6 border-t border-line pt-4" aria-label="Ambiguity witnesses">
-        <h3 className="font-semibold">Ambiguity witnesses</h3>
+        <h3 className="font-semibold">Scope Impact Simulator</h3>
         <p className="mt-1 text-sm text-muted">Possible interpretations to discuss with the client.</p>
         {review.witnesses.map((witness, index) => <details key={witness.decisionId} open={index < 3} className="mt-2 rounded-lg border border-line p-3 text-sm">
           <summary className="cursor-pointer font-semibold">{decisionLabels.get(witness.decisionId)} · {witness.differingChoice}</summary>
-          <ul className="mt-2 list-disc space-y-1 pl-5">
-            <li><strong>Possibility A</strong> · {witness.possibilityA}</li>
-            <li><strong>Possibility B</strong> · {witness.possibilityB}</li>
+          <blockquote className="mt-2 border-l-2 border-green pl-2 whitespace-pre-wrap wrap-anywhere">{witness.context.quote}</blockquote>
+          <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+            <li className="rounded-lg bg-canvas p-3"><strong>Possibility A</strong> · {witness.possibilityA}{witness.impact && <p className="mt-2 text-muted">{witness.impact.first}</p>}</li>
+            <li className="rounded-lg bg-canvas p-3"><strong>Possibility B</strong> · {witness.possibilityB}{witness.impact && <p className="mt-2 text-muted">{witness.impact.second}</p>}</li>
           </ul>
           <p className="mt-2">{witness.consequence}</p>
-          <button type="button" className="mt-2 text-green underline" onClick={(event) => showEvidence(witness.context, event.currentTarget)}>Highlight context</button>
+          {witness.impact && <p className="mt-2 font-semibold">{witness.impact.question}</p>}
+          <div className="mt-2 flex flex-wrap items-center gap-3">
+            <button type="button" className="text-green underline" onClick={(event) => showEvidence(witness.context, event.currentTarget)}>Highlight context</button>
+            <button type="button" className="action" onClick={() => {
+              setAnswerFor(witness.decisionId);
+              document.getElementById(`decision-${witness.decisionId}`)?.scrollIntoView({ block: "start" });
+            }}>Resolve this decision</button>
+          </div>
         </details>)}
       </section>}
       <section className="mt-6 border-t border-line pt-4" aria-label="Edit clarification questions">
         <h3 className="font-semibold">Clarification questions</h3>
-        {questionPlan.uncoveredCritical.length > 0 && <p className="mt-2 text-sm text-muted">Blockers still uncovered by the selected questions · {questionPlan.uncoveredCritical.map((id) => decisionLabels.get(id)).join(", ")}</p>}
+        {questionPlan.uncoveredCritical.length > 0 && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><strong>Blockers still uncovered</strong> · {questionPlan.uncoveredCritical.map((id) => decisionLabels.get(id)).join(", ")}</p>}
         <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
-          {questionPlan.selected.map(({ question, newCoverage }, index) => <QuestionForm key={question.id} question={question} index={index} dispatch={dispatch}
-            coverage={newCoverage.length ? `Asks about ${newCoverage.map((id) => decisionLabels.get(id)).join(", ")}` : undefined} />)}
+          {questionPlan.selected.map(({ question, newCoverage, gain }, index) => <QuestionForm key={question.id} question={question} index={index} dispatch={dispatch}
+            coverage={newCoverage.length ? `Clarifies ${newCoverage.map((id) => decisionLabels.get(id)).join(", ")}. Priority weight ${gain}.` : undefined} />)}
         </ol>
         {questionPlan.remaining.length > 0 && <details className="mt-3 text-sm">
           <summary className="cursor-pointer font-medium">More questions ({questionPlan.remaining.length})</summary>
@@ -208,10 +242,18 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
           </ol>
         </details>}
       </section>
+      <div className="mt-6 flex flex-wrap gap-2 border-t border-line pt-4" aria-label="Export review">
+        <button type="button" className="action" onClick={download}>Download Markdown</button>
+        <button type="button" className="action" onClick={() => window.print()}>Print or save PDF</button>
+      </div>
       <div className="mt-6 grid gap-3 border-t border-line pt-4 lg:grid-cols-2">
-        <CopyOutput label="Draft brief" button="Copy draft" copyLabel="Draft" value={formatDraft(review)} />
-        <CopyOutput label="Builder checklist" button="Copy checklist" copyLabel="Checklist" value={formatChecklist(review)} />
-        <CopyOutput label="Questions to send" button="Copy questions" copyLabel="Questions" value={formatQuestions(review, questionPlan.selected.map(({ question }) => question))} fallback="No clarification questions to copy." />
+        <CopyOutput label="Draft brief" button="Copy draft" copyLabel="Draft" value={draft} />
+        <CopyOutput label="Builder checklist" button="Copy checklist" copyLabel="Checklist" value={checklist} />
+        <CopyOutput label="Questions to send" button="Copy questions" copyLabel="Questions" value={questions} fallback="No clarification questions to copy." />
+      </div>
+      <div className="print-report">
+        <h1>BriefReady scope review</h1>
+        {[draft, checklist, questions || "No clarification questions."].map((value, index) => <pre key={index}>{value}</pre>)}
       </div>
     </section>
   );

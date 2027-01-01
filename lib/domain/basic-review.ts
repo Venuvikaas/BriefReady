@@ -1,29 +1,21 @@
-import { deriveDecisions, deriveQuestions } from "./decisions";
-import { segmentSource } from "./evidence";
-import { resolveProfile } from "./profiles";
-import type { Finding, Review } from "./review";
-import type { RequestedProfile } from "./schema";
-
-export const BASIC_RULE_VERSION = "basic-1";
+import { deriveDecisions } from "./decisions.ts";
+import { reviewQuestions, reviewWitnesses } from "./impact-review.ts";
+import { resolveProfile } from "./profiles.ts";
+import type { Review } from "./review.ts";
+import { extractSourceFindings } from "./source-claims.ts";
+import { BASIC_RULE_VERSION, type RequestedProfile } from "./schema.ts";
 
 export function createBasicReview(source: string, requested: RequestedProfile, reason: string): Review {
   const profile = resolveProfile(source, requested);
-  const findings: Finding[] = segmentSource(source)
-    .filter(({ text }) => /\b(?:asap|soon|next (?:monday|tuesday|wednesday|thursday|friday|week|month)|tbd|quickly)\b/i.test(text))
-    .slice(0, 8)
-    .map(({ id, start, end, text }) => ({
-      id: "basic-" + id,
-      key: "deadline", category: "deadline", context: { milestone: "unspecified" },
-      value: text, status: "Unclear", modality: "uncertain", owner: "unspecified",
-      provenance: { kind: "machine_source", spans: [{ source: "original", start, end, quote: text }] },
-      reason: "This wording may indicate unresolved timing.",
-      reviewState: "needs_review",
-    }));
+  const { findings, capped } = extractSourceFindings(source);
   const decisions = deriveDecisions(profile, findings, "basic");
-  return {
-    id: crypto.randomUUID(),
-    source, profile, mode: "basic", findings, decisions, questions: deriveQuestions(decisions),
-    witnesses: [], witnessSeeds: [], warnings: [reason],
+  const review: Review = {
+    id: crypto.randomUUID(), source, profile, mode: "basic", findings, decisions,
+    questions: [], witnesses: [], witnessSeeds: [],
+    warnings: capped ? [reason, "Some wording exceeded an extraction limit. Review the remaining original wording manually."] : [reason],
     meta: { analysisStatus: "degraded", ruleVersion: BASIC_RULE_VERSION },
   };
+  const witnesses = reviewWitnesses(review);
+  const plan = reviewQuestions({ ...review, witnesses });
+  return { ...review, witnesses, questions: [...plan.selected.map(({ question }) => question), ...plan.remaining] };
 }

@@ -112,7 +112,7 @@ test("edits a Basic Review, attests an answer and copies all three derived outpu
   const checklist = page.getByLabel("Builder checklist");
   await expect(checklist).toContainText("Add a contact form. (Original request, user-selected quote)");
   await expect(checklist).not.toContainText("online payments");
-  const timing = page.getByLabel("Open decisions").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Project timing" }) });
+  const timing = page.getByLabel("Open decisions").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Timing for launch" }) });
   await timing.getByRole("button", { name: "Record client answer" }).click();
   const answer = page.getByRole("form", { name: "Attest client answer" });
   await answer.getByLabel("Client answer", { exact: true }).fill("Launch on 10 February");

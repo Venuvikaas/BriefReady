@@ -1,6 +1,8 @@
 # BriefReady · ScopeProof
 
-BriefReady turns a single website or simple web app request into an editable, evidence-linked scope review. It keeps the original text intact, labels what is confirmed or unclear, and produces a brief, builder checklist, and five or fewer prioritized client questions. Basic Review works locally without a model.
+BriefReady turns a website or simple web app request into an editable scope review with exact source evidence. It produces a brief, a builder checklist, and up to five prioritized client questions. Use the Scope Impact Simulator to discuss a decision, approve changes from a client reply in Scope Delta, and download Markdown or print the reviewed result.
+
+Try the [public reviewer demo](https://briefready-reviewer.vercel.app/) without signing in. Basic Review runs in your browser. The [release guide](docs/release.md) includes a three-minute walkthrough and offline Windows instructions.
 
 ## Run locally
 
@@ -11,11 +13,25 @@ npm ci
 npm run dev
 ```
 
-Open [the local preview](http://localhost:3000). You can load the synthetic bakery request or paste your own text.
+Set `BRIEFREADY_PUBLIC_DEMO=1` in `.env.local` and restart the server to enable Basic Review. Open the [local workspace](http://localhost:3000), paste a request or load a synthetic example, and choose **Basic Review**.
 
-For live mode, copy `.env.example` to `.env.local`, set `BRIEFREADY_LIVE=1`, and set `GROQ_API_KEY` to your GroqCloud key. Restart the server after updating the file. Live review sends the submitted request to the server and Groq. Basic Review runs in the browser.
+For experimental live review, copy `.env.example` to `.env.local`, set `BRIEFREADY_PUBLIC_DEMO=0` and `BRIEFREADY_LIVE=1`, and add a server-only `GROQ_API_KEY`. Restart the server. Live review sends the submitted request to Groq. Edits, client replies and Basic Review stay in browser memory.
 
-For an offline walkthrough with the editing workspace, set `BRIEFREADY_BASIC=1`, keep `BRIEFREADY_LIVE=0`, leave `GROQ_API_KEY` empty, and choose **Basic Review**. Select a real source segment to confirm a finding manually. See the [release and demo guide](docs/release.md) for the protected deployment and a sample walkthrough.
+The app supports English website and simple web app requests up to 8,000 UTF-16 code units. Refreshing clears the workspace.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  Source[Original request] --> Rules[Source rules and exact spans]
+  Source -->|Experimental live only| AI[One bounded Groq call]
+  AI --> Gates[Validate evidence and merge suggestions]
+  Rules --> Gates
+  Rules --> Ledger[Reviewed findings]
+  Gates --> Ledger
+  Client[Source edits and attested client answers] --> Ledger
+  Ledger --> Outputs[Impact cards, questions, brief and checklist]
+```
 
 ## Verify
 
@@ -28,45 +44,33 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The Playwright tests use the production build. On Windows with Microsoft Edge installed, set `$env:PLAYWRIGHT_CHANNEL = 'msedge'` in PowerShell to run the suite with Edge.
+Playwright uses the production build. On Windows with Microsoft Edge installed, set `$env:PLAYWRIGHT_CHANNEL = 'msedge'` before running the browser suite.
 
 ## Reproduce the evaluation
 
-Validate the ten development fixtures and the 8,000-code-unit stress fixture without calling a model.
+```sh
+node evaluation/hackathon.ts
+node --env-file-if-exists=.env.local evaluation/hackathon.ts --paired
+node evaluation/hackathon.ts --artifact evaluation/results/hackathon-RUN.json
+```
+
+The first command exercises the source rules on 12 synthetic requests. The second compares the prior candidate and hybrid against the same Groq response for each case, at one request per case. The third replays a saved run without calling Groq. The hybrid recovered 51 of 61 explicit facts. The 90% recall target remains open. [Scores, methods and limitations](docs/hackathon-evaluation.md)
+
+### Historical benchmark
 
 ```sh
 npm run eval -- --dry-run
-```
-
-Use `GROQ_API_KEY` in the ignored `.env.local` file for GroqCloud, starting with one synthetic case to verify access. The spike uses the free-tier-eligible GPT-OSS 120B model, strict structured output, and a 20-second request deadline.
-
-```sh
 npm run eval -- --case dev-01-bakery
-```
-
-For a no-account local run, start llama.cpp on loopback at port 39171 with the Qwen3-4B-Instruct-2507 Q4_K_M model aliased as `qwen3-4b-instruct-2507-q4-k-m`, then run the same fixtures locally.
-
-```sh
-npm run eval -- --provider local
-```
-
-The runner uses synthetic fixtures and saves raw responses and diagnostics under the ignored `evaluation/results/` directory. Its citation checks are structural. Semantic support and recall need a separate review.
-
-The comparison uses 30 frozen holdouts, one request per method and case, on the same Groq model and completion budget. Run the two methods separately within provider quota.
-
-```sh
-npm run eval -- --split holdout --method candidate --dry-run
 npm run eval -- --split holdout --method candidate
 npm run eval -- --split holdout --method baseline
 npm run eval -- --split holdout --method replay --artifact evaluation/results/CANDIDATE.json
 node evaluation/score.ts --candidate evaluation/results/CANDIDATE.json --baseline evaluation/results/BASELINE.json
 ```
 
-Use the paths printed by the runner. It records each attempt in a checkpoint and stops on authorization, credit, or rate-limit errors. To continue with the same selection and settings, add `--resume` and the printed checkpoint path. Replay makes no provider calls. The scoring command generates a worksheet with method labels omitted. Use `--annotations` to aggregate adjudicated fact, unsupported confirmation, question coverage, and witness entries as described in the [evaluation rubric](evaluation/rubric.md).
+Use the actual files printed by the runner. Add `--resume` with its checkpoint path to continue a historical run with the same settings. Use `--annotations` with the scorer to aggregate semantic adjudication. For a no-account local spike, start llama.cpp on loopback port 39171 with the Qwen3-4B-Instruct-2507 Q4_K_M model aliased as `qwen3-4b-instruct-2507-q4-k-m`, then run `npm run eval -- --provider local`. [Evaluation rubric](evaluation/rubric.md)
 
-## Implementation status
+## Project notes
 
-- The [v2 implementation plan](BriefReady_Architecture_Implementation_Plan_v2.md) defines the milestones.
-- The [exact resolver](lib/domain/evidence.ts) preserves raw spans and requires an occurrence index for ambiguous repeated quotes. The [rubric](evaluation/rubric.md) and [10 synthetic development cases](evaluation/dev-cases.ts) support the provider spike.
-- The [test report](docs/test-report.md) records the hosted spike results and milestone verification.
-- The [usability record](docs/usability.md) describes the browser walkthrough and the participant research status.
+- [v2 implementation plan](BriefReady_Architecture_Implementation_Plan_v2.md)
+- [Historical hosted spike and milestone verification](docs/test-report.md)
+- [Usability verification](docs/usability.md)

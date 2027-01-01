@@ -4,8 +4,10 @@ import type { Decision, Question } from "./review.ts";
 export type RankingMethod = "singleton" | "static" | "greedy";
 type RankedQuestion = { question: Question; newCoverage: string[]; gain: number };
 
-function candidatePool(decisions: readonly Decision[], method: RankingMethod): Question[] {
-  const questions = deriveQuestions(decisions);
+function candidatePool(decisions: readonly Decision[], method: RankingMethod, specific?: ReadonlyMap<string, string>): Question[] {
+  const questions = deriveQuestions(decisions).map((question) => ({
+    ...question, text: specific?.get(question.covers[0]) ?? question.text,
+  }));
   if (method === "singleton") return questions;
   const available = new Set(questions.flatMap(({ covers }) => covers));
   const pairs = [
@@ -14,17 +16,22 @@ function candidatePool(decisions: readonly Decision[], method: RankingMethod): Q
     { id: "ask-draft-and-launch", covers: ["deadline:draft", "deadline:launch"],
       text: "What dates or timing flexibility apply to the draft and final launch?" },
   ];
+  if (specific) pairs.push(
+    { id: "ask-work-and-acceptance", covers: ["scope.features", "acceptance"], text: "Which features must be delivered, and what should the finished work do for you to approve it?" },
+    { id: "ask-inputs-and-delivery", covers: ["client.content", "deadline:delivery"], text: "Who will supply the remaining content and when, and when does the finished work need to be delivered?" },
+    { id: "ask-budget-and-platform", covers: ["constraints.budget", "constraints.platform"], text: "What spending limit and hosting or platform requirements should we work within?" },
+  );
   for (const question of pairs) {
-    if (question.covers.every((id) => available.has(id))) questions.push({ ...question, origin: "template", coverageVerified: true });
+    if (question.covers.every((id) => available.has(id) && !specific?.has(id))) questions.push({ ...question, origin: "template", coverageVerified: true });
   }
   return questions;
 }
 
-export function planQuestions(decisions: readonly Decision[], method: RankingMethod = "greedy", edits: Readonly<Record<string, string>> = {}) {
+export function planQuestions(decisions: readonly Decision[], method: RankingMethod = "greedy", edits: Readonly<Record<string, string>> = {}, specific?: ReadonlyMap<string, string>) {
   const weights = new Map(decisions.filter(({ status, applicability }) => status !== "Confirmed" && applicability !== "not_applicable")
     .map(({ id, weight }) => [id, weight]));
   const uncovered = new Set(weights.keys());
-  const candidates = candidatePool(decisions, method);
+  const candidates = candidatePool(decisions, method, specific);
   const selected: RankedQuestion[] = [];
   const remaining = new Map(candidates.map((question) => [question.id, question]));
   const weight = (id: string) => weights.get(id) ?? 0;
@@ -39,7 +46,7 @@ export function planQuestions(decisions: readonly Decision[], method: RankingMet
   };
 
   if (Object.keys(edits).length > 0) {
-    const original = planQuestions(decisions, method).selected;
+    const original = planQuestions(decisions, method, {}, specific).selected;
     for (const { question } of original) {
       if (edits[question.id]) push(edited(question));
     }

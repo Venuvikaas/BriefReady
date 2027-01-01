@@ -1,10 +1,10 @@
 import { explicitCounts, explicitDates, flexibleTiming, rangeOrBound } from "./claim-values";
 import { deriveDecisions } from "./decisions";
 import { segmentSource, type Evidence } from "./evidence";
-import { planQuestions } from "./question-coverage";
+import { reviewQuestions, reviewWitnesses } from "./impact-review";
 import { reviewSchema, type Decision, type Finding, type Review } from "./review";
-import { RELEASE_RULE_VERSION, type DecisionKey, type Profile } from "./schema";
-import { deriveWitnesses } from "./witnesses";
+import type { DecisionKey, Profile } from "./schema";
+import { compareScope } from "./scope-delta";
 
 export type FindingFields = Pick<Finding, "key" | "context" | "category" | "modality" | "owner">;
 type ArchivedFinding = { finding: Finding; reason: "edited" | "removed" | "superseded" };
@@ -16,6 +16,7 @@ export type ReviewSession = {
   history: ArchivedFinding[];
   ignoredDecisions: string[];
   questionEdits: Record<string, string>;
+  followUps: NonNullable<Review["followUps"]>;
   dirty: boolean;
 };
 
@@ -27,6 +28,7 @@ type Action =
   | { type: "question"; id: string; text: string }
   | { type: "remove"; id: string }
   | { type: "save"; replaces?: string; finding: Finding }
+  | { type: "approve_delta"; id: string; document: { id: string; source: string }; expected: string[] }
   | { type: "answer"; finding: Finding };
 
 const categories: Record<DecisionKey, Finding["category"]> = {
@@ -47,7 +49,7 @@ export function fieldsForDecision(decision: Pick<Decision, "key" | "context">): 
 export const decisionId = (key: DecisionKey, context: Finding["context"]) => key === "deadline" ? `${key}:${context.milestone}` : key;
 
 export function startSession(original: Review): ReviewSession {
-  return { original, profile: original.profile, findings: original.findings, history: [], ignoredDecisions: [], questionEdits: {}, dirty: false };
+  return { original, profile: original.profile, findings: original.findings, history: [], ignoredDecisions: [], questionEdits: {}, followUps: original.followUps ?? [], dirty: false };
 }
 
 export function projectReview(session: ReviewSession): Review {
@@ -61,10 +63,11 @@ export function projectReview(session: ReviewSession): Review {
     }
     return decision;
   });
-  const plan = planQuestions(decisions, "greedy", questionEdits);
+  const projected = { ...original, profile, findings, decisions, followUps: session.followUps };
+  const witnesses = reviewWitnesses(projected);
+  const plan = reviewQuestions({ ...projected, witnesses }, questionEdits);
   const questions = [...plan.selected.map(({ question }) => question), ...plan.remaining];
-  const witnesses = deriveWitnesses(original.source, decisions, findings, original.mode, original.meta.ruleVersion === RELEASE_RULE_VERSION);
-  return { ...original, profile, findings, decisions, questions, witnesses };
+  return { ...projected, questions, witnesses };
 }
 
 function pruneQuestionEdits(session: ReviewSession) {
@@ -95,10 +98,36 @@ export function reduceSession(session: ReviewSession | null, action: Action): Re
       else delete questionEdits[action.id];
       return { ...session, questionEdits, dirty: true };
     }
-    case "save":
-      return updateFindings(session, action.finding, action.replaces ? [action.replaces] : [], "edited");
+    case "save": {
+      const { finding } = action;
+      const matched = session.findings.find((prior) => finding.provenance.kind === "user_source" && prior.provenance.kind === "rule_source"
+        && finding.status === prior.status && finding.key === prior.key && finding.modality === prior.modality
+        && finding.owner === prior.owner && finding.context.milestone === prior.context.milestone
+        && prior.provenance.spans.some(({ start, end }) => finding.provenance.kind === "user_source"
+          && finding.provenance.spans.some((span) => span.start === start && span.end === end)));
+      const replaces = action.replaces ?? matched?.id;
+      return updateFindings(session, finding, replaces ? [replaces] : [], "edited");
+    }
     case "remove":
       return updateFindings(session, undefined, [action.id], "removed");
+    case "approve_delta": {
+      const previousDocument = session.followUps.find(({ id }) => id === action.document.id);
+      if (previousDocument ? previousDocument.source !== action.document.source : session.followUps.length >= 8) return session;
+      const change = compareScope(session.findings, action.document.source).find(({ finding }) => finding.id === action.id);
+      if (!change?.approvable || change.finding.provenance.kind !== "rule_source") return session;
+      const supersedes = change.previous.map(({ id }) => id);
+      if (supersedes.length !== action.expected.length || supersedes.some((id) => !action.expected.includes(id))) return session;
+      const span = change.finding.provenance.spans[0];
+      const { start, end, quote } = span;
+      const followUps = previousDocument ? session.followUps : [...session.followUps, action.document];
+      return updateFindings({ ...session, followUps }, {
+        ...change.finding, id: `reply-${action.document.id}-${action.id}`, reviewState: "reviewed",
+        provenance: { kind: "client_attested", attested: true, answer: quote, supersedes,
+          settlesDecision: change.finding.key === "deadline",
+          followUp: { documentId: action.document.id, start, end, quote } },
+        reason: "You approved this wording from the client follow-up.",
+      }, supersedes, "superseded", session);
+    }
     case "answer": {
       const { provenance } = action.finding;
       if (provenance.kind !== "client_attested") return session;
@@ -110,18 +139,18 @@ export function reduceSession(session: ReviewSession | null, action: Action): Re
   }
 }
 
-function updateFindings(session: ReviewSession, next: Finding | undefined, affected: string[], reason: ArchivedFinding["reason"]) {
+function updateFindings(session: ReviewSession, next: Finding | undefined, affected: string[], reason: ArchivedFinding["reason"], unchanged = session) {
   const previous = session.findings.filter(({ id }) => affected.includes(id));
-  if (previous.length !== affected.length || (!next && !previous.length)) return session;
-  if (next && (next.provenance.kind === "machine_source" || next.reviewState !== "reviewed"
-    || session.findings.some(({ id }) => id === next.id))) return session;
+  if (previous.length !== affected.length || (!next && !previous.length)) return unchanged;
+  if (next && (next.provenance.kind === "machine_source" || next.provenance.kind === "rule_source" || next.reviewState !== "reviewed"
+    || session.findings.some(({ id }) => id === next.id))) return unchanged;
   const findings = session.findings.filter(({ id }) => !affected.includes(id));
-  if (next && findings.length >= 60) return session;
+  if (next && findings.length >= 60) return unchanged;
   if (next) findings.push(next);
   const history = [...session.history, ...previous.filter(({ provenance }) => provenance.kind !== "user_draft")
     .map((finding) => ({ finding, reason }))];
   const updated = pruneQuestionEdits({ ...session, findings, history, dirty: true });
-  return reviewSchema.safeParse(projectReview(updated)).success ? updated : session;
+  return reviewSchema.safeParse(projectReview(updated)).success ? updated : unchanged;
 }
 
 const vague = /\b(?:probably|maybe|perhaps|possibly|tentative|not sure|tbd|asap|soon|whenever possible|might|could|would be nice|if possible)\b/i;

@@ -18,6 +18,37 @@ button:enabled {
   cursor: pointer;
 }
 
+.print-report {
+  display: none;
+}
+
+@media print {
+  body:has(.print-report) :not(.print-report, .print-report *, :has(.print-report)) {
+    display: none !important;
+  }
+
+  body:has(.print-report), body :has(.print-report) {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: white !important;
+    color: black !important;
+  }
+
+  .print-report {
+    display: block;
+    font: 11pt/1.5 system-ui, sans-serif;
+  }
+
+  .print-report pre {
+    margin-block: 1.25em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font: inherit;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-green);
   outline-offset: 3px;
