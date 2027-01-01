@@ -69,4 +69,25 @@ The [protected M2 Preview](https://briefready-m4mmkr7gr-venuvikaas.vercel.app/) 
 
 The local production-build browser suite passed all 10 tests. The tests covered manually confirming an exact source segment in Basic Review, retrying a failed live review without losing edits, independent clipboard contents, and cancelling and accepting discard. The domain and integration suite passed 56 checks, including exact span integrity, unverified edits, excluding optional work from mandatory output, and skipping the provider for clearly out-of-scope scripts.
 
-The P0 evaluation reference is this milestone's source with extraction guard `p0-1`, prompt `dev-4`, GPT-OSS 120B, and singleton question ranking. Replaying the stored development envelopes produced 40/40 exact confirmations and 38/40 covering citation-and-field matches. This is the P0 reference for same-envelope P1 comparison.
+The P0 evaluation reference is commit `23f1f28bb5a0e0a3e045ae8e747b7e986cdd40cb` with extraction guard `p0-1`, prompt `dev-4`, GPT-OSS 120B, and singleton question ranking. Replaying the stored development envelopes produced 40/40 exact confirmations and 38/40 covering citation-and-field matches. This is the P0 reference for same-envelope P1 comparison. [M2 GitHub Actions](https://github.com/Venuvikaas/BriefReady/actions/runs/53150087258)
+
+## M3 verification
+
+The [protected P1 Preview](https://briefready-nyjrh8kyv-venuvikaas.vercel.app/) ran a fresh tool-library request. The contact form highlight selected the exact raw sentence, the witness cards used real source context, and a combined question asked for both pages and required features. The output preserved excluded payments, optional gallery and uncertain drafting time. The model omitted a vague mention of launch scheduling on this request. Tests passed for source highlighting, current and historical findings, explicit conflict handling, the coverage algorithm, and maintaining the existing copy and fallback flows.
+
+On 10 stored development envelopes, P1 removed one duplicate dashboard finding and preserved all 38 strict citation-and-field matches out of 40. P1 kept 39/39 exact confirmed spans. Template witnesses mapped to 12/12 labelled eligible development decisions. Singleton, static, and greedy ranking each mapped to 33/33 labelled critical development decisions. These are structural diagnostics over development labels. In the six-blocker unit fixture, singleton ranking covered five, static ranking covered six in five questions, and greedy covered six in four questions. Greedy also left fewer uncovered blockers in the extended overlap fixture.
+
+## E1 freeze
+
+The frozen split contains 10 development requests and 30 separate supported-language holdout requests. Stress requests are outside the holdout. The 30 holdouts have 145 explicit fact labels, 81 critical open decision labels and 62 witness eligibility labels. Labels were prepared with AI assistance after the P1 development smoke. Independent adjudication had not been supplied at freeze.
+
+| Setting | Frozen value |
+|---|---|
+| Holdout JSON SHA-256 | `a97ae864bc4dc23f7a4c9497b74370e13050cb1e5cbbfb27aaad183952858719` |
+| Development registry and stress JSON SHA-256 | `c2a66fea4019fa289923f49aa99597fa8927b63af0c5d1a3db84477a2d777a9b` |
+| Hosted model and budget | GroqCloud Free GPT-OSS 120B, low reasoning, 3,000 completion tokens, 20-second timeout for both methods |
+| Conventional comparison | Direct structured brief `direct-brief-1` with facts, unresolved details, five questions and a draft |
+| Candidate | Extraction prompt `dev-4`, Evidence Lock `p1-1`, template witnesses and greedy coverage |
+| Replay comparison | P0 extraction guard `p0-1` and singleton ranking, with static and greedy comparison on the P1 pool |
+
+Zero-call preflight validated the split and the gold spans. The baseline's development smoke returned valid structured output in 2.611 seconds. The holdout run uses the unchanged fixtures and writes one local checkpoint record per attempted case.

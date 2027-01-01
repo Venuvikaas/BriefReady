@@ -109,6 +109,16 @@ export async function extractCandidates(
   clientSignal?: AbortSignal,
   transport = fetch,
 ): Promise<ProviderResult> {
+  return requestStructuredReview(credential, prompt, { name: "briefready_extraction", schema: outputSchema }, clientSignal, transport);
+}
+
+export async function requestStructuredReview(
+  credential: string,
+  prompt: { instructions: string; input: string; sourceCodeUnits?: number },
+  format: { name: string; schema: object },
+  clientSignal?: AbortSignal,
+  transport = fetch,
+): Promise<ProviderResult> {
   const deadline = AbortSignal.timeout(PROVIDER_TIMEOUT_MS);
   const signal = clientSignal ? AbortSignal.any([clientSignal, deadline]) : deadline;
 
@@ -134,7 +144,7 @@ export async function extractCandidates(
         reasoning_effort: "low",
         response_format: {
           type: "json_schema",
-          json_schema: { name: "briefready_extraction", strict: true, schema: outputSchema },
+          json_schema: { ...format, strict: true },
         },
       }),
     });

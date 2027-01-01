@@ -2,6 +2,8 @@ import { useRef, useState, type Dispatch } from "react";
 import { formatChecklist, formatDraft, formatQuestions, provenanceLabel } from "@/lib/domain/review-output";
 import { projectReview, reduceSession, type ReviewSession } from "@/lib/domain/review-session";
 import type { Evidence } from "@/lib/domain/evidence";
+import { planQuestions } from "@/lib/domain/question-coverage";
+import type { Question } from "@/lib/domain/review";
 import { profileSchema } from "@/lib/domain/schema";
 import { AnswerEditor, FindingEditor } from "./finding-editor";
 
@@ -42,10 +44,32 @@ function CopyOutput({ label, button, copyLabel, value, fallback }: { label: stri
   );
 }
 
-export function ReviewResults({ session, dispatch, getSelection, retry, clear }: {
+function QuestionForm({ question, index, coverage, dispatch }: {
+  question: Question; index: number; coverage?: string; dispatch: Dispatch<Parameters<typeof reduceSession>[1]>;
+}) {
+  return (
+    <li>
+      <form key={question.text} className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
+        event.preventDefault();
+        const text = String(new FormData(event.currentTarget).get("question") ?? "").trim();
+        if (text && text !== question.text) dispatch({ type: "question", id: question.id, text });
+      }}>
+        <label className="min-w-48 flex-1"><span className="sr-only">Question {index + 1}</span>
+          <input className="w-full rounded-lg border border-line bg-white p-2" name="question" defaultValue={question.text} maxLength={300} required />
+        </label>
+        <button type="submit" className="action">Save question</button>
+      </form>
+      {question.origin === "custom" ? <p className="mt-1 text-xs text-muted">Custom wording · Coverage unverified <button type="button" className="underline" onClick={() => dispatch({ type: "question", id: question.id, text: "" })}>Reset question</button></p>
+        : coverage && <p className="mt-1 text-xs text-muted">{coverage}</p>}
+    </li>
+  );
+}
+
+export function ReviewResults({ session, dispatch, getSelection, showEvidence, retry, clear }: {
   session: ReviewSession;
   dispatch: Dispatch<Parameters<typeof reduceSession>[1]>;
   getSelection: () => Evidence | null;
+  showEvidence: (span: Evidence) => void;
   retry: () => void;
   clear: () => void;
 }) {
@@ -56,6 +80,8 @@ export function ReviewResults({ session, dispatch, getSelection, retry, clear }:
   const open = review.decisions.filter(({ status, applicability }) => status !== "Confirmed" && applicability !== "not_applicable");
   const blockers = open.filter(({ weight }) => weight === 3).length;
   const ignored = review.decisions.filter(({ applicability }) => applicability === "not_applicable");
+  const questionPlan = planQuestions(review.decisions, "greedy", session.questionEdits);
+  const decisionLabels = new Map(review.decisions.map(({ id, label }) => [id, label]));
 
   return (
     <section className="workspace-panel md:col-span-2" aria-labelledby="results-heading">
@@ -100,6 +126,13 @@ export function ReviewResults({ session, dispatch, getSelection, retry, clear }:
                     <blockquote className="my-1 text-sm whitespace-pre-wrap wrap-anywhere">{finding.value}</blockquote>
                     <p className="text-xs font-medium">{provenanceLabel(finding)}</p>
                     <p className="mt-1 text-xs text-muted">{finding.reason}</p>
+                    {(finding.provenance.kind === "machine_source" || finding.provenance.kind === "user_source") && (
+                      <ul className="mt-2 space-y-1">{finding.provenance.spans.map((span, index) => <li key={`${span.start}-${span.end}-${index}`}>
+                        <button type="button" className="text-left text-sm text-green underline" onClick={() => showEvidence(span)}>
+                          {index === 0 ? "Highlight source" : `Highlight context ${index}`}
+                        </button>
+                      </li>)}</ul>
+                    )}
                     <div className="mt-2 flex flex-wrap gap-2">
                       <button type="button" className="action" onClick={() => setEditor(finding.id)}>Edit finding</button>
                       <button type="button" className="action" onClick={() => dispatch({ type: "remove", id: finding.id })}>Remove</button>
@@ -148,30 +181,37 @@ export function ReviewResults({ session, dispatch, getSelection, retry, clear }:
           <span className="capitalize">{reason}</span> · {provenanceLabel(finding)}<blockquote className="whitespace-pre-wrap wrap-anywhere">{finding.value}</blockquote>
         </li>)}</ul>
       </details>}
+      {review.witnesses.length > 0 && <section className="mt-6 border-t border-line pt-4" aria-label="Ambiguity witnesses">
+        <h3 className="font-semibold">Ambiguity witnesses</h3>
+        <p className="mt-1 text-sm text-muted">Possible interpretations to discuss with the client.</p>
+        {review.witnesses.map((witness, index) => <details key={witness.decisionId} open={index < 3} className="mt-2 rounded-lg border border-line p-3 text-sm">
+          <summary className="cursor-pointer font-semibold">{decisionLabels.get(witness.decisionId)} · {witness.differingChoice}</summary>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            <li><strong>Possibility A</strong> · {witness.possibilityA}</li>
+            <li><strong>Possibility B</strong> · {witness.possibilityB}</li>
+          </ul>
+          <p className="mt-2">{witness.consequence}</p>
+          <button type="button" className="mt-2 text-green underline" onClick={() => showEvidence(witness.context)}>Highlight context</button>
+        </details>)}
+      </section>}
       <section className="mt-6 border-t border-line pt-4" aria-label="Edit clarification questions">
         <h3 className="font-semibold">Clarification questions</h3>
+        {questionPlan.uncoveredCritical.length > 0 && <p className="mt-2 text-sm text-muted">Blockers still uncovered by the selected questions · {questionPlan.uncoveredCritical.map((id) => decisionLabels.get(id)).join(", ")}</p>}
         <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
-          {review.questions.map((question, index) => (
-            <li key={question.id}>
-              <form key={question.text} className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
-                event.preventDefault();
-                const text = String(new FormData(event.currentTarget).get("question") ?? "").trim();
-                if (text && text !== question.text) dispatch({ type: "question", id: question.id, text });
-              }}>
-                <label className="min-w-48 flex-1"><span className="sr-only">Question {index + 1}</span>
-                  <input className="w-full rounded-lg border border-line bg-white p-2" name="question" defaultValue={question.text} maxLength={300} required />
-                </label>
-                <button type="submit" className="action">Save question</button>
-              </form>
-              {question.origin === "custom" && <p className="mt-1 text-xs text-muted">Custom wording · Coverage unverified <button type="button" className="underline" onClick={() => dispatch({ type: "question", id: question.id, text: "" })}>Reset question</button></p>}
-            </li>
-          ))}
+          {questionPlan.selected.map(({ question, newCoverage }, index) => <QuestionForm key={question.id} question={question} index={index} dispatch={dispatch}
+            coverage={newCoverage.length ? `Asks about ${newCoverage.map((id) => decisionLabels.get(id)).join(", ")}` : undefined} />)}
         </ol>
+        {questionPlan.remaining.length > 0 && <details className="mt-3 text-sm">
+          <summary className="cursor-pointer font-medium">More questions ({questionPlan.remaining.length})</summary>
+          <ol className="mt-2 list-decimal space-y-2 pl-5" start={questionPlan.selected.length + 1}>
+            {questionPlan.remaining.map((question, index) => <QuestionForm key={question.id} question={question} index={questionPlan.selected.length + index} dispatch={dispatch} />)}
+          </ol>
+        </details>}
       </section>
       <div className="mt-6 grid gap-3 border-t border-line pt-4 lg:grid-cols-2">
         <CopyOutput label="Draft brief" button="Copy draft" copyLabel="Draft" value={formatDraft(review)} />
         <CopyOutput label="Builder checklist" button="Copy checklist" copyLabel="Checklist" value={formatChecklist(review)} />
-        <CopyOutput label="Questions to send" button="Copy questions" copyLabel="Questions" value={formatQuestions(review)} fallback="No clarification questions to copy." />
+        <CopyOutput label="Questions to send" button="Copy questions" copyLabel="Questions" value={formatQuestions(review, questionPlan.selected.map(({ question }) => question))} fallback="No clarification questions to copy." />
       </div>
     </section>
   );

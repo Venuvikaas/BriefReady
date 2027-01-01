@@ -1,6 +1,6 @@
 import type { Candidate, DecisionKey, Profile, RequestedProfile } from "../lib/domain/schema";
 
-type Observation = {
+export type Observation = {
   quote: string;
   key: DecisionKey;
   modality: Candidate["modalityHint"];
@@ -10,7 +10,7 @@ type Observation = {
   unclear?: string;
 };
 
-type DevCase = {
+export type LabeledCase = {
   id: string;
   requestedProfile: RequestedProfile;
   expectedProfile: Profile;
@@ -25,7 +25,7 @@ type DevCase = {
   };
 };
 
-export const devCases: DevCase[] = [
+export const devCases: LabeledCase[] = [
   {
     id: "dev-01-bakery",
     requestedProfile: "auto",

@@ -1,8 +1,10 @@
 import { explicitCounts, explicitDates, flexibleTiming, rangeOrBound } from "./claim-values";
-import { deriveDecisions, deriveQuestions } from "./decisions";
+import { deriveDecisions } from "./decisions";
 import { segmentSource, type Evidence } from "./evidence";
+import { planQuestions } from "./question-coverage";
 import { reviewSchema, type Decision, type Finding, type Review } from "./review";
 import type { DecisionKey, Profile } from "./schema";
+import { deriveWitnesses } from "./witnesses";
 
 export type FindingFields = Pick<Finding, "key" | "context" | "category" | "modality" | "owner">;
 type ArchivedFinding = { finding: Finding; reason: "edited" | "removed" | "superseded" };
@@ -59,10 +61,16 @@ export function projectReview(session: ReviewSession): Review {
     }
     return decision;
   });
-  const questions = deriveQuestions(decisions).map((question) => questionEdits[question.id]
-    ? { ...question, text: questionEdits[question.id], covers: [], origin: "custom" as const, coverageVerified: false }
-    : question);
-  return { ...original, profile, findings, decisions, questions };
+  const plan = planQuestions(decisions, "greedy", questionEdits);
+  const questions = [...plan.selected.map(({ question }) => question), ...plan.remaining];
+  const witnesses = deriveWitnesses(original.source, decisions, findings, original.mode);
+  return { ...original, profile, findings, decisions, questions, witnesses };
+}
+
+function pruneQuestionEdits(session: ReviewSession) {
+  if (!Object.keys(session.questionEdits).length) return session;
+  const current = new Set(projectReview(session).questions.map(({ id }) => id));
+  return { ...session, questionEdits: Object.fromEntries(Object.entries(session.questionEdits).filter(([id]) => current.has(id))) };
 }
 
 export function reduceSession(session: ReviewSession | null, action: Action): ReviewSession | null {
@@ -71,15 +79,15 @@ export function reduceSession(session: ReviewSession | null, action: Action): Re
   if (!session) return null;
   switch (action.type) {
     case "profile":
-      return action.profile === session.profile ? session : { ...session, profile: action.profile, dirty: true };
+      return action.profile === session.profile ? session : pruneQuestionEdits({ ...session, profile: action.profile, dirty: true });
     case "ignore": {
       if (!projectReview(session).decisions.some(({ id }) => id === action.id)) return session;
       const ignoredDecisions = session.ignoredDecisions.includes(action.id)
         ? session.ignoredDecisions.filter((id) => id !== action.id) : [...session.ignoredDecisions, action.id];
-      return { ...session, ignoredDecisions, dirty: true };
+      return pruneQuestionEdits({ ...session, ignoredDecisions, dirty: true });
     }
     case "question": {
-      if (!deriveQuestions(projectReview(session).decisions).some(({ id }) => id === action.id)) return session;
+      if (!projectReview(session).questions.some(({ id }) => id === action.id)) return session;
       const text = action.text.trim();
       if (text.length > 300) return session;
       const questionEdits = { ...session.questionEdits };
@@ -112,7 +120,7 @@ function updateFindings(session: ReviewSession, next: Finding | undefined, affec
   if (next) findings.push(next);
   const history = [...session.history, ...previous.filter(({ provenance }) => provenance.kind !== "user_draft")
     .map((finding) => ({ finding, reason }))];
-  const updated = { ...session, findings, history, dirty: true };
+  const updated = pruneQuestionEdits({ ...session, findings, history, dirty: true });
   return reviewSchema.safeParse(projectReview(updated)).success ? updated : session;
 }
 

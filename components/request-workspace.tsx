@@ -14,6 +14,7 @@ const example = "We need a website for our community bakery so people can ask ab
 export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean }) {
   const [source, setSource] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<Evidence | null>(null);
   const [session, dispatch] = useReducer(reduceSession, null);
   const sessionRef = useRef(session);
   const [profile, setProfile] = useState<RequestedProfile>("auto");
@@ -23,6 +24,7 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
   const [clipboardStatus, setClipboardStatus] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLPreElement>(null);
+  const highlightRef = useRef<HTMLElement>(null);
   const pendingCaret = useRef<number | null>(null);
   const copyAttempt = useRef(0);
   const attempt = useRef(0);
@@ -36,6 +38,12 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
   }, [source]);
 
   useLayoutEffect(() => { sessionRef.current = session; }, [session]);
+  useLayoutEffect(() => {
+    if (highlight) {
+      highlightRef.current?.focus({ preventScroll: true });
+      highlightRef.current?.scrollIntoView({ block: "center" });
+    }
+  }, [highlight]);
 
   useEffect(() => () => pendingRequest.current?.abort(), []);
   useEffect(() => {
@@ -93,7 +101,12 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
   function showSource(raw: string | null) {
     copyAttempt.current++;
     setPreview(raw);
+    setHighlight(null);
     setClipboardStatus("");
+  }
+
+  function showEvidence(span: Evidence) {
+    if (preview?.slice(span.start, span.end) === span.quote) setHighlight({ ...span });
   }
 
   function install(next: Review, explicitBasic = false) {
@@ -279,7 +292,9 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
             <p>Your original request will appear here.</p>
           </div>
         ) : (
-          <pre ref={previewRef} tabIndex={0} aria-label="Original request" className="mt-4 min-h-60 rounded-xl border border-line bg-canvas/50 p-4 font-sans text-base leading-relaxed whitespace-pre-wrap wrap-anywhere">{preview}</pre>
+          <pre ref={previewRef} tabIndex={0} aria-label="Original request" className="mt-4 min-h-60 rounded-xl border border-line bg-canvas/50 p-4 font-sans text-base leading-relaxed whitespace-pre-wrap wrap-anywhere">{highlight
+            ? <>{preview.slice(0, highlight.start)}<mark tabIndex={-1} ref={highlightRef} className="rounded bg-amber-200 text-ink">{highlight.quote}</mark>{preview.slice(highlight.end)}</>
+            : preview}</pre>
         )}
         <p role="status" className="mt-2 min-h-5 text-sm text-muted">
           {loading ? "Reviewing your original request…" : preview !== null && preview !== source && "Preview reflects the previous request. Submit again to update it. "}
@@ -287,7 +302,7 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
         </p>
       </section>
       {session && <ReviewResults key={session.original.id} session={session} dispatch={dispatch} getSelection={selectedEvidence}
-        retry={() => { if (!loading) void reviewSource(false, true); }} clear={clearWorkspace} />}
+        showEvidence={showEvidence} retry={() => { if (!loading) void reviewSource(false, true); }} clear={clearWorkspace} />}
     </div>
   );
 }

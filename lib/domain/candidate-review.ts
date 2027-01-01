@@ -4,7 +4,8 @@ import { resolveEvidence, segmentSource, type Evidence, type Segment } from "./e
 import { hasNonLatinPassage } from "./profiles.ts";
 import { candidateSchema, MAX_CANDIDATES, MAX_WITNESS_SEEDS, type Candidate, type DecisionKey } from "./schema.ts";
 
-export const EXTRACTION_RULE_VERSION = "p0-1";
+export const P0_RULE_VERSION = "p0-1";
+export const EXTRACTION_RULE_VERSION = "p1-1";
 
 const batchSchema = z.strictObject({
   candidates: z.array(z.unknown()).max(MAX_CANDIDATES),
@@ -232,10 +233,54 @@ function conflicts(a: CheckedCandidate, b: CheckedCandidate): boolean {
     && ((a.modality === "required" && b.modality === "excluded") || (b.modality === "required" && a.modality === "excluded")));
 }
 
-export function checkCandidateEnvelope(source: string, input: unknown) {
+function deadlineClauses(segments: Segment[]) {
+  return segments.flatMap((segment): Segment[] => {
+    if (explicitDates(segment.text).length < 2) return [segment];
+    const separator = /(?:[;,]\s+(?:and\s+)?|\band\s+)(?=(?:the\s+)?(?:draft|review|launch|delivery)\b\s*(?:is\s+)?(?:due|on|by|for|:))/gi;
+    const parts = segment.text.split(separator);
+    if (parts.length < 2 || parts.some((text) => milestoneOf(text) === "unspecified" || explicitDates(text).length !== 1)) return [segment];
+    let offset = 0;
+    return parts.map((text) => {
+      const start = segment.text.indexOf(text, offset);
+      offset = start + text.length;
+      return { ...segment, text, start: segment.start + start, end: segment.start + offset };
+    });
+  });
+}
+
+const featureAliases = [
+  /\b(?:pay(?:ment)?s?|checkout|card processing)\b/i, /\b(?:log[- ]?in|sign[- ]?in|auth(?:entication)?)\b/i,
+  /\b(?:contact|enquiry|inquiry) form\b/i, /\b(?:gallery|photo grid)\b/i, /\b(?:notifications?|alerts?)\b/i,
+  /\b(?:booking|reservations?)\b/i, /\bblog\b/i,
+];
+const responsibilitySubjects = /\b(?:copy|text|photos?|images?|logo|hosting|content|assets)\b/i;
+
+function contextualConflict(row: CheckedCandidate, segments: Segment[]) {
+  if (row.status !== "Confirmed") return false;
+  const clauses = segments.filter(({ text }) => !historicalOrInstruction.test(text) && !uncertain.test(text));
+  if (row.typedValue?.kind === "count" && row.typedValue.count === 1 && row.modality === "required") {
+    const noun = row.typedValue.unit === "pages" ? "page" : "screen";
+    return clauses.some(({ text }) => new RegExp(`\\b(?:plus|add|include|need|and)\\s+(?:a|an|the)\\s+(?:separate|additional|extra|second)\\s+(?:[\\p{L}-]+\\s+){0,3}${noun}\\b`, "iu").test(text));
+  }
+  if (row.key === "scope.features" && (row.modality === "required" || row.modality === "excluded")) {
+    const feature = featureAliases.find((pattern) => pattern.test(row.value));
+    if (feature) return clauses.some(({ text }) => text.split(/[;,]|\b(?:but|however)\b/i).some((clause) => feature.test(clause)
+      && !optional.test(clause) && (row.modality === "required" ? negation.test(clause)
+        : !negation.test(clause) && /\b(?:require|must|add|include|need|enable)\b/i.test(clause))));
+  }
+  if (row.key === "client.content" && (row.owner === "builder" || row.owner === "client")) {
+    const subject = responsibilitySubjects.exec(row.value)?.[0].toLowerCase();
+    if (subject) return clauses.some(({ text }) => text.split(/[;,]|\b(?:but|however)\b/i).some((clause) =>
+      clause.toLowerCase().includes(subject) && (row.owner === "builder" ? clientAction.test(clause) : builderAction.test(clause))));
+  }
+  return false;
+}
+
+export function checkCandidateEnvelope(source: string, input: unknown, version: "p0" | "p1" = "p1") {
   const parsed = batchSchema.safeParse(input);
   if (!parsed.success) return { valid: false as const, rows: [], issueCount: 1, partial: true };
   const segments = segmentSource(source);
+  const timingClauses = version === "p1" ? deadlineClauses(segments) : segments;
   const rows: CheckedCandidate[] = [];
   let issueCount = 0;
 
@@ -251,10 +296,14 @@ export function checkCandidateEnvelope(source: string, input: unknown) {
     });
     const allRefsAnchored = evidence.length === candidate.data.refs.length;
     if (!allRefsAnchored) issueCount++;
-    if (evidence.length > 0) rows.push(inspectCandidate(candidate.data, index, evidence, surroundingText(segments, evidence), allRefsAnchored));
+    if (evidence.length > 0) {
+      const context = candidate.data.key === "deadline" ? timingClauses : segments;
+      rows.push(inspectCandidate(candidate.data, index, evidence, surroundingText(context, evidence), allRefsAnchored));
+    }
   }
 
-  const competing = new Set(rows.filter((row) => omittedSourceConflict(row, segments)).map(({ index }) => index));
+  const competing = new Set(rows.filter((row) => omittedSourceConflict(row, row.key === "deadline" ? timingClauses : segments)
+    || (version === "p1" && contextualConflict(row, segments))).map(({ index }) => index));
   rows.forEach((row, index) => {
     for (const other of rows.slice(index + 1)) {
       if (conflicts(row, other)) {
@@ -269,9 +318,16 @@ export function checkCandidateEnvelope(source: string, input: unknown) {
     row.typedValue = undefined;
     row.reason = "The source contains competing statements for this decision.";
   }
+  const seen = new Set<string>();
+  const distinctRows = version === "p0" ? rows : rows.filter(({ key, context, modality, owner, category, status, evidence }) => {
+    const signature = JSON.stringify([key, context, modality, owner, category, status, evidence.map(({ start, end }) => [start, end])]);
+    if (seen.has(signature)) return false;
+    seen.add(signature);
+    return true;
+  });
   return {
     valid: true as const,
-    rows,
+    rows: distinctRows,
     issueCount,
     partial: parsed.data.incomplete || issueCount > 0 || parsed.data.candidates.length === MAX_CANDIDATES,
   };

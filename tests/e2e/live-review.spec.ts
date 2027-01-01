@@ -49,6 +49,11 @@ test("shows a source-backed draft and copies the visible text", async ({ page })
   await page.getByRole("button", { name: "Copy draft" }).click();
   await expect(page.getByText("Draft copied.")).toBeVisible();
   expect(await page.locator("html").getAttribute("data-copied")).toBe(await draft.textContent());
+  await expect(page.getByLabel("Ambiguity witnesses")).toContainText("Possibility A");
+  await expect(page.getByLabel("Builder checklist")).not.toContainText("Possibility A");
+  await page.getByRole("button", { name: "Highlight source", exact: true }).click();
+  await expect(page.getByLabel("Original request").locator("mark")).toHaveText(source);
+  expect(await page.getByLabel("Original request").textContent()).toBe(source);
 });
 
 test("falls back locally and preserves the exact current source on a network failure", async ({ page }) => {

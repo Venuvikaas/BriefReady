@@ -1,4 +1,4 @@
-import type { Finding, Review } from "./review";
+import type { Finding, Question, Review } from "./review";
 
 const labels: Record<Finding["provenance"]["kind"], string> = {
   machine_source: "Original request", user_source: "Original request, user-selected quote",
@@ -59,6 +59,6 @@ export function formatChecklist(review: Review) {
   ].join("\n");
 }
 
-export function formatQuestions(review: Review) {
-  return review.questions.slice(0, 5).map(({ text }, index) => `${index + 1}. ${text}`).join("\n");
+export function formatQuestions(review: Review, selected: readonly Question[] = review.questions.slice(0, 5)) {
+  return selected.map(({ text }, index) => `${index + 1}. ${text}`).join("\n");
 }

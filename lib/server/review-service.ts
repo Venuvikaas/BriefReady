@@ -1,10 +1,12 @@
 import { createBasicReview } from "../domain/basic-review";
 import { checkCandidateEnvelope, EXTRACTION_RULE_VERSION } from "../domain/candidate-review";
-import { deriveDecisions, deriveQuestions } from "../domain/decisions";
+import { deriveDecisions } from "../domain/decisions";
 import { segmentSource } from "../domain/evidence";
 import { hasNonLatinPassage, resolveProfile } from "../domain/profiles";
+import { planQuestions } from "../domain/question-coverage";
 import type { Finding, ReviewResponse } from "../domain/review";
 import type { RequestedProfile } from "../domain/schema";
+import { deriveWitnesses } from "../domain/witnesses";
 import { buildExtractionPrompt } from "./prompt";
 import { extractCandidates, ProviderFailure } from "./provider";
 
@@ -36,13 +38,15 @@ export async function reviewRequest(
       provenance: { kind: "machine_source", spans: evidence }, reviewState: "needs_review",
     }));
     const decisions = deriveDecisions(profile, findings, "full");
+    const plan = planQuestions(decisions);
+    const questions = [...plan.selected.map(({ question }) => question), ...plan.remaining];
     const warnings = result.partial ? ["Some findings could not be validated or the extraction reached a limit."] : [];
     if (segmentSource(source).some(({ text }) => hasNonLatinPassage(text))) warnings.push("Verify passages outside English manually.");
     return {
       ok: true,
       review: {
         id: crypto.randomUUID(), source, profile, mode: "full", findings, decisions,
-        questions: deriveQuestions(decisions), witnesses: [], witnessSeeds: [],
+        questions, witnesses: deriveWitnesses(source, decisions, findings, "full"), witnessSeeds: [],
         warnings,
         meta: { analysisStatus: result.partial ? "partial" : "complete", ruleVersion: EXTRACTION_RULE_VERSION },
       },

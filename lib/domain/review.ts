@@ -51,6 +51,15 @@ const questionSchema = z.strictObject({
   coverageVerified: z.boolean(),
 });
 
+const witnessSchema = z.strictObject({
+  decisionId: z.string().min(1).max(128),
+  possibilityA: z.string().min(1).max(300),
+  possibilityB: z.string().min(1).max(300),
+  differingChoice: z.string().min(1).max(200),
+  consequence: z.string().min(1).max(300),
+  context: evidenceSchema,
+});
+
 export const reviewSchema = z.strictObject({
   id: z.string().uuid(),
   source: sourceSchema,
@@ -58,8 +67,8 @@ export const reviewSchema = z.strictObject({
   mode: z.enum(["full", "basic"]),
   findings: z.array(findingSchema).max(MAX_CANDIDATES + 30),
   decisions: z.array(decisionSchema).max(16),
-  questions: z.array(questionSchema).max(16),
-  witnesses: z.tuple([]),
+  questions: z.array(questionSchema).max(20),
+  witnesses: z.array(witnessSchema).max(8),
   witnessSeeds: z.tuple([]),
   warnings: z.array(z.string().max(300)).max(5),
   meta: z.strictObject({
@@ -84,6 +93,14 @@ export const reviewSchema = z.strictObject({
         || (!attested && (!exact || spans[0].quote !== row.value))
         || (review.mode === "basic" && row.provenance.kind === "machine_source")))) {
       context.addIssue({ code: "custom", path: ["findings", index], message: "The finding has invalid evidence." });
+    }
+  }
+  for (const [index, witness] of review.witnesses.entries()) {
+    const { start, end, quote } = witness.context;
+    if (start >= end || review.source.slice(start, end) !== quote || witness.possibilityA === witness.possibilityB
+      || !review.decisions.some(({ id, status, weight, applicability }) => id === witness.decisionId
+        && status !== "Confirmed" && weight === 3 && applicability === "applicable")) {
+      context.addIssue({ code: "custom", path: ["witnesses", index], message: "The witness lacks an open decision or exact context." });
     }
   }
 });
@@ -115,5 +132,6 @@ export const reviewResponseSchema = z.discriminatedUnion("ok", [
 export type Finding = z.infer<typeof findingSchema>;
 export type Decision = z.infer<typeof decisionSchema>;
 export type Question = z.infer<typeof questionSchema>;
+export type Witness = z.infer<typeof witnessSchema>;
 export type Review = z.infer<typeof reviewSchema>;
 export type ReviewResponse = z.infer<typeof reviewResponseSchema>;

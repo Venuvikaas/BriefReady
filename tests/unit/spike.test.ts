@@ -110,6 +110,25 @@ describe("candidate checks before promotion", () => {
       { status: "Unclear", context: { milestone: "launch" } },
     ]);
   });
+
+  it("withholds a single-page count that conflicts with an explicitly separate page", () => {
+    const source = "Build one page, plus a separate pricing page.";
+    const row = candidate(source, source, { key: "scope.pages_or_screens", category: "deliverable",
+      valueHint: { kind: "count", count: 1, unit: "pages" } });
+    expect(checkCandidateEnvelope(source, { candidates: [row], witnesses: [], incomplete: false }, "p0").rows[0].status).toBe("Confirmed");
+    expect(check(source, [row]).rows[0]).toMatchObject({ status: "Unclear", reason: "The source contains competing statements for this decision." });
+  });
+
+  it("separates explicit draft and launch dates in the same sentence and deduplicates only identical evidence", () => {
+    const source = "Draft due 3 February, launch due 10 February.";
+    const draft = candidate(source, "Draft due 3 February", { key: "deadline", category: "deadline", contextHint: { milestone: "draft" } });
+    const launch = candidate(source, "launch due 10 February.", { key: "deadline", category: "deadline", contextHint: { milestone: "launch" } });
+    const result = check(source, [draft, launch, draft]);
+    expect(result.rows).toMatchObject([
+      { status: "Confirmed", context: { milestone: "draft" }, typedValue: { kind: "calendar_date", day: 3 } },
+      { status: "Confirmed", context: { milestone: "launch" }, typedValue: { kind: "calendar_date", day: 10 } },
+    ]);
+  });
 });
 
 describe("provider transport", () => {
