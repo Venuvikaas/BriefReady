@@ -25,23 +25,25 @@ const categorySchema = z.enum([
   "acceptance", "exclusion", "preference",
 ]);
 
+const nullableHint = <T extends z.ZodType>(schema: T) => schema.nullable().transform((value) => value ?? undefined).optional();
+
 const quoteSchema = z.string().min(1).max(1_000).refine((value) => value.trim().length > 0);
 
 export const evidenceRefSchema = z.strictObject({
   segmentId: z.string().regex(/^s[1-9][0-9]{0,3}$/),
   quote: quoteSchema,
-  occurrenceIndex: z.int().min(0).max(MAX_SOURCE_LENGTH - 1).optional(),
+  occurrenceIndex: nullableHint(z.int().min(0).max(MAX_SOURCE_LENGTH - 1)),
 });
 
 const contextSchema = z.strictObject({
   milestone: z.enum(["unspecified", "draft", "review", "delivery", "launch"]),
-  subject: z.string().min(1).max(160).optional(),
+  subject: nullableHint(z.string().min(1).max(160)),
 });
 
 const typedValueSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("text"), literal: quoteSchema }),
   z.strictObject({ kind: z.literal("count"), count: z.int().min(1).max(1_000), unit: z.enum(["pages", "screens"]) }),
-  z.strictObject({ kind: z.literal("calendar_date"), day: z.int().min(1).max(31), month: z.int().min(1).max(12), year: z.int().min(1).max(9999).optional() }),
+  z.strictObject({ kind: z.literal("calendar_date"), day: z.int().min(1).max(31), month: z.int().min(1).max(12), year: nullableHint(z.int().min(1).max(9999)) }),
   z.strictObject({ kind: z.literal("flexible_timing"), literal: quoteSchema }),
 ]);
 

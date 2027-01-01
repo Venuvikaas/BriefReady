@@ -1,0 +1,54 @@
+import { createBasicReview } from "../domain/basic-review";
+import { checkCandidateEnvelope, EXTRACTION_RULE_VERSION } from "../domain/candidate-review";
+import { deriveDecisions, deriveQuestions } from "../domain/decisions";
+import { resolveProfile } from "../domain/profiles";
+import type { Finding, ReviewResponse } from "../domain/review";
+import type { RequestedProfile } from "../domain/schema";
+import { buildExtractionPrompt } from "./prompt";
+import { extractCandidates, ProviderFailure } from "./provider";
+
+function basic(source: string, requested: RequestedProfile, reasonCode: string, message: string): ReviewResponse {
+  const review = createBasicReview(source, requested, message);
+  return { ok: true, review, meta: { reasonCode, ruleVersion: review.meta.ruleVersion } };
+}
+
+export async function reviewRequest(
+  input: { request: string; profile: RequestedProfile },
+  options: { credential?: string; signal?: AbortSignal; extract?: typeof extractCandidates },
+): Promise<ReviewResponse> {
+  const source = input.request;
+  if (!options.credential) return basic(source, input.profile, "MODEL_DISABLED", "Automated review is unavailable in this environment.");
+  const extractor = options.extract ?? extractCandidates;
+  try {
+    const response = await extractor(options.credential, buildExtractionPrompt(source, input.profile), options.signal);
+    const result = checkCandidateEnvelope(source, response.envelope);
+    if (!result.valid || (result.rows.length === 0 && result.issueCount > 0)) {
+      return basic(source, input.profile, "MODEL_INVALID", "GroqCloud returned no usable source-backed analysis.");
+    }
+
+    const profile = resolveProfile(source, input.profile);
+    const findings: Finding[] = result.rows.map(({ index, evidence, ...row }) => ({
+      ...row, id: "source-" + String(index + 1),
+      provenance: { kind: "machine_source", spans: evidence }, reviewState: "needs_review",
+    }));
+    const decisions = deriveDecisions(profile, findings, "full");
+    return {
+      ok: true,
+      review: {
+        id: crypto.randomUUID(), source, profile, mode: "full", findings, decisions,
+        questions: deriveQuestions(decisions), witnesses: [], witnessSeeds: [],
+        warnings: result.partial ? ["Some findings could not be validated or the extraction reached a limit."] : [],
+        meta: { analysisStatus: result.partial ? "partial" : "complete", ruleVersion: EXTRACTION_RULE_VERSION },
+      },
+      meta: { ruleVersion: EXTRACTION_RULE_VERSION },
+    };
+  } catch (error) {
+    const code = error instanceof ProviderFailure ? error.code : "PROVIDER_UNAVAILABLE";
+    const message = code === "PROVIDER_TIMEOUT" ? "GroqCloud did not finish within 20 seconds."
+      : code === "MODEL_REFUSAL" ? "GroqCloud declined to analyze this request."
+        : code === "PROVIDER_RATE_LIMIT" ? "GroqCloud is rate limiting reviews. Try again shortly."
+          : code === "OUTPUT_CAP" ? "GroqCloud reached the output limit before returning a usable review."
+            : "Automated review is temporarily unavailable. Your source is still available.";
+    return basic(source, input.profile, code, message);
+  }
+}

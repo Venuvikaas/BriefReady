@@ -15,3 +15,5 @@ Record one attempt per case and method with provider, model, prompt version, mod
 M0 requires at least 9 of 10 valid envelopes, at least 80% explicit-fact recall and 90% key accuracy on recovered facts, zero observed polarity inversions and invalid or unsupported confirmations, and a separately reported 8,000-unit stress attempt. Report actual numerators, denominators and timing. A reviewer must assess semantic matches. These draft gold labels were written with AI assistance and await independent review.
 
 For later usability research, request consent before observing comparable manual and assisted tasks. Explain what is collected, avoid confidential requests, permit withdrawal, and record anonymised task time, completion, correctness and observed confusion. Recruitment and review are pending.
+
+The M0 runner writes raw candidate envelopes and structural citation checks for synthetic cases. It records development and maximum-length stress results separately. A covering citation with matching key, modality and owner is a diagnostic proxy. Review each confirmation and gold match for meaning before entering semantic recall and unsupported-confirmation counts.

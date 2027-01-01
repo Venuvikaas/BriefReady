@@ -1,20 +1,28 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
-import { MAX_SOURCE_LENGTH, sourceSchema } from "@/lib/domain/schema";
+import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { createBasicReview } from "@/lib/domain/basic-review";
+import { reviewResponseSchema, type Review } from "@/lib/domain/review";
+import { MAX_SOURCE_LENGTH, requestedProfileSchema, sourceSchema, type RequestedProfile } from "@/lib/domain/schema";
 import { applyTextareaEdit, normalizeTextareaValue, replaceTextareaRange } from "./request-text";
+import { ReviewResults } from "./review-results";
 
 const example = "We need a website for our community bakery so people can ask about custom cakes. Please include a contact form. No online payments. A gallery would be nice. We’ll supply the logo. Can it go live ASAP?";
 
-export function RequestWorkspace() {
+export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean }) {
   const [source, setSource] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
+  const [review, setReview] = useState<Review | null>(null);
+  const [profile, setProfile] = useState<RequestedProfile>("auto");
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [clipboardStatus, setClipboardStatus] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLPreElement>(null);
   const pendingCaret = useRef<number | null>(null);
   const copyAttempt = useRef(0);
+  const attempt = useRef(0);
+  const pendingRequest = useRef<AbortController | null>(null);
 
   useLayoutEffect(() => {
     if (pendingCaret.current !== null) {
@@ -23,7 +31,18 @@ export function RequestWorkspace() {
     }
   }, [source]);
 
+  useEffect(() => () => pendingRequest.current?.abort(), []);
+
+  function cancelReview() {
+    if (!pendingRequest.current) return;
+    attempt.current++;
+    pendingRequest.current.abort();
+    pendingRequest.current = null;
+    setLoading(false);
+  }
+
   function updateSource(next: string) {
+    if (next !== source) cancelReview();
     setSource(next);
     setError("");
   }
@@ -46,30 +65,81 @@ export function RequestWorkspace() {
     updateSource(next);
   }
 
-  function previewSource(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function acceptSource() {
     const result = sourceSchema.safeParse(source);
     if (!result.success) {
       setError(result.error.issues[0].message);
       inputRef.current?.focus();
-      return;
+      return null;
     }
 
     copyAttempt.current++;
     setPreview(result.data);
     setError("");
     setClipboardStatus("");
+    return result.data;
+  }
+
+  async function reviewSource(useLocal: boolean) {
+    const raw = acceptSource();
+    if (raw === null) return;
+    cancelReview();
+    setReview(null);
+    if (useLocal) {
+      setReview(createBasicReview(raw, profile, "You selected Basic Review. This request stayed in your browser."));
+      return;
+    }
+    const id = ++attempt.current;
+    const controller = new AbortController();
+    pendingRequest.current = controller;
+    setLoading(true);
+    const timeout = window.setTimeout(() => controller.abort(), 26_000);
+    try {
+      const response = await fetch("/api/review", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ request: raw, profile }),
+        signal: controller.signal,
+      });
+      if (id !== attempt.current) return;
+      if (response.status === 429) {
+        setReview(createBasicReview(raw, profile, "The live review rate limit was reached. Wait before trying again."));
+        return;
+      }
+      const parsed = reviewResponseSchema.safeParse(await response.json());
+      if (id !== attempt.current) return;
+      if (!response.ok || !parsed.success || !parsed.data.ok || parsed.data.review.source !== raw) {
+        setReview(createBasicReview(raw, profile, "The live response could not be verified."));
+        return;
+      }
+      setReview(parsed.data.review);
+    } catch {
+      if (id !== attempt.current) return;
+      setReview(createBasicReview(raw, profile, "The live review did not finish. You can retry when ready."));
+    } finally {
+      window.clearTimeout(timeout);
+      if (id === attempt.current) {
+        pendingRequest.current = null;
+        setLoading(false);
+      }
+    }
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (liveReview) void reviewSource(false);
+    else acceptSource();
   }
 
   async function copySource() {
     if (preview === null) return;
-    const attempt = ++copyAttempt.current;
+    const copyId = ++copyAttempt.current;
     setClipboardStatus("");
     try {
       await navigator.clipboard.writeText(preview);
-      if (attempt === copyAttempt.current) setClipboardStatus("Source copied.");
+      if (copyId === copyAttempt.current) setClipboardStatus("Source copied.");
     } catch {
-      if (attempt !== copyAttempt.current) return;
+      if (copyId !== copyAttempt.current) return;
       setClipboardStatus("Clipboard unavailable. Copy the selected text manually.");
       const output = previewRef.current;
       const selection = window.getSelection();
@@ -85,7 +155,7 @@ export function RequestWorkspace() {
 
   return (
     <div className="mt-8 grid items-start gap-4 md:grid-cols-2">
-      <form className="workspace-panel" onSubmit={previewSource}>
+      <form className="workspace-panel" onSubmit={submit}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <label className="text-lg font-semibold" htmlFor="client-request">Client request</label>
           <button type="button" className="action" disabled={source.length > 0} onClick={() => {
@@ -106,11 +176,34 @@ export function RequestWorkspace() {
           className="mt-4 min-h-60 w-full resize-y rounded-xl border border-line bg-canvas/50 p-4 text-base leading-relaxed placeholder:text-muted"
         />
         <div className="mt-2 flex flex-wrap justify-between gap-2 text-sm text-muted">
-          <span id="request-hint">Requests stay in this tab.</span>
+          <span id="request-hint">{liveReview ? "Use synthetic or anonymized text." : "Requests stay in this tab."}</span>
           <span aria-label="Request length" className="tabular-nums">{source.length.toLocaleString("en")} / 8,000</span>
         </div>
+        {liveReview && (
+          <>
+            <div className="mt-4 flex flex-wrap items-center gap-2">
+              <label className="text-sm font-medium" htmlFor="request-profile">Project type</label>
+              <select id="request-profile" value={profile} className="rounded-lg border border-line bg-white p-2 text-sm" onChange={(event) => {
+                cancelReview();
+                setProfile(requestedProfileSchema.parse(event.currentTarget.value));
+              }}>
+                <option value="auto">Auto</option>
+                <option value="website">Website or landing page</option>
+                <option value="simple_app">Simple web app</option>
+              </select>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              Live Review sends your request to GroqCloud. Its inference policy limits retention to exceptions such as reliability and abuse investigation.
+              Basic Review stays in this tab. <a className="underline" href="https://console.groq.com/docs/your-data">GroqCloud data handling</a>
+            </p>
+          </>
+        )}
         {error && <p id="request-error" role="alert" className="mt-3 text-sm font-medium text-red-800">{error}</p>}
-        <button type="submit" className="action action-primary mt-5">Preview source</button>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <button type="submit" className="action action-primary" disabled={loading}>{liveReview ? "Review request" : "Preview source"}</button>
+          {liveReview && <button type="button" className="action" onClick={() => void reviewSource(true)}>Basic Review</button>}
+          {loading && <button type="button" className="action" onClick={cancelReview}>Cancel review</button>}
+        </div>
       </form>
 
       <section className="workspace-panel" aria-labelledby="source-title">
@@ -126,10 +219,11 @@ export function RequestWorkspace() {
           <pre ref={previewRef} tabIndex={0} aria-label="Original request" className="mt-4 min-h-60 rounded-xl border border-line bg-canvas/50 p-4 font-sans text-base leading-relaxed whitespace-pre-wrap wrap-anywhere">{preview}</pre>
         )}
         <p role="status" className="mt-2 min-h-5 text-sm text-muted">
-          {preview !== null && preview !== source && "Preview reflects the previous request. Preview again to update it. "}
-          {clipboardStatus || (preview !== null && preview === source && "Source ready to copy.")}
+          {loading ? "Reviewing your original request…" : preview !== null && preview !== source && "Preview reflects the previous request. Submit again to update it. "}
+          {!loading && (clipboardStatus || (preview !== null && preview === source && "Source ready to copy."))}
         </p>
       </section>
+      {review && <ReviewResults key={review.id} review={review} />}
     </div>
   );
 }

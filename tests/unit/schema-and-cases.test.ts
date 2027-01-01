@@ -59,7 +59,7 @@ describe("development evaluation fixtures", () => {
     expect(JSON.parse(prompt.input)).toEqual({
       requestedProfile: fixture.requestedProfile,
       profile: fixture.expectedProfile,
-      segments: segments.map(({ id, text }) => ({ id, text })),
+      segments: segments.map(({ id, text }) => [id, text]),
     });
 
     for (const { quote, occurrenceIndex = 0 } of fixture.observations) {
