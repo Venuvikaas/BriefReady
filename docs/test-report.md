@@ -101,3 +101,33 @@ All 114 Confirmed findings had exact spans, and 107 of 145 gold facts matched th
 The separate post-freeze `p1-2` Preview guard keeps vague design and product-purpose statements routed as separate required features open, treats stated budgets as constraints, and suppresses alternatives that contradict an explicit scope boundary, content assignment, or acceptance condition. The `p1-1` implementation remains available in deterministic replay. These fixes are checked with distinct tests and a fresh smoke, and the frozen metric values stay attached to `p1-1`.
 
 The post-freeze regression replay changed seven finding rows and removed eight witness pairs across 13 cases. It used zero new provider calls and provides a regression check on known cases. It is excluded from independent holdout performance claims.
+
+## M4 same-model holdout comparison
+
+All 60 frozen calls were attempted. The two methods used GroqCloud Free with the same GPT-OSS 120B model, completion budget and deadline. Each unsuccessful case counts as a miss in its method's denominator. Provider usage below is the usage Groq returned for successful responses. The exercise used no paid provider calls.
+
+| Measure | Direct-brief baseline | BriefReady candidate `p1-1` |
+|---|---:|---:|
+| Full / partial / Basic / failure | 28 / 0 / 0 / 2 | 29 / 0 / 0 / 1 |
+| Full latency p50 / p95 | 1.436 s / 2.530 s | 1.649 s / 2.578 s |
+| All-attempt latency p50 / p95 | 1.416 s / 2.530 s | 1.649 s / 2.645 s |
+| Input / completion tokens | 21,262 / 24,949 | 48,524 / 33,966 |
+| Exact confirmed evidence | Inapplicable | 114/114 |
+| Recovered explicit facts, AI-assisted review | 47/145 (32.4%) | 107/145 (73.8%) |
+| Unsupported confirmations, AI-assisted review | 21/162 | 1/114 |
+| Gold critical decisions covered in top five, AI-assisted review | 34/81 (42.0%) | 75/81 (92.6%) |
+| Eligible decisions with a valid witness, AI-assisted review | Inapplicable | 54/62 (87.1%) |
+
+The project review annotated all 60 outputs with explicit AI-assisted provenance. It checked the returned fact meaning, modality and owner against the gold labels. The observed candidate recall misses include explicit exclusions outside current keyword coverage, ownership and design mapping, and timing evidence that was rejected or omitted. The baseline often assigned stated goals and builder tasks to the client. Its output also contained assumed screen counts and conflicting dates in its confirmed list. Independent human review remains outstanding. The candidate's 90% recall and zero-unsupported targets did not pass. The witness and question percentages are exploratory without independent adjudication.
+
+P0 replay confirmed 116 rows to P1's 114. P1 withheld an unsafe notification requirement when the source also excluded alerts, and removed a duplicate anchored row. Both recovered 107 strict gold matches. Singleton, static, and greedy question ranking each mapped 75/81 gold critical decisions in this split. The smaller synthetic fixture demonstrates a ranking gain, and the frozen split recorded no coverage gain. P0 provided no witnesses. P1 supplied witnesses for 54 gold-eligible keys, and the review identified eight incompatible extra pairs. The separate `p1-2` regression removed those eight pairs on the saved envelopes. Basic Review and both projections kept possibilities out of mandatory work.
+
+To reproduce the comparison, use the commands in the README. Saved checkpoints, annotated case pairs, and the zero-call replay are stored locally under `evaluation/results/`. The initial results remain preserved.
+
+## M5 release
+
+The approved Production release uses the Basic Review editing workspace at [the existing project URL](https://briefready-rho-eight.vercel.app/). Deployment `dpl_HFvkUVvZQNv7oBa5PyWeTX1gjwe2` was Ready, and signed-out page and API probes returned HTTP 302 and HTTP 401. Vercel Authentication is enabled for all deployments and the review firewall limit was verified during M1. The signed-in Production check added a contact form from an exact source segment, labelled it user-selected, and included it in the builder checklist. Production uses no Groq key or model calls.
+
+The [hardened `p1-2` Preview](https://briefready-lxojk2e0p-venuvikaas.vercel.app/) ran a fresh theatre website request. Four facts were Confirmed with exact evidence. Vague design and drafting time stayed Unclear, payments stayed excluded, and the gallery stayed optional. The builder checklist contained the contact form. The fix passed the observed smoke and regression checks. The frozen automated Production gate remains unmet.
+
+The release checks passed typecheck, lint, build, 63 unit and route tests, and 11 browser tests on release commit `a5e469455f32d5293035dbeba19f6591467ada63`. The verified Windows package runs Basic Review offline with Node.js 24. A fresh ZIP extraction passed the no-credential scan, static asset checks, manual confirmation, and checklist projection with external browser requests blocked. The two-page submission PDF was checked visually and for working link annotations. Event filing is pending the qualified-team form. [Release GitHub Actions](https://github.com/Venuvikaas/BriefReady/actions/runs/53153902596) · [Usability verification](usability.md)
