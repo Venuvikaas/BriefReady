@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { candidateSchema, decisionKeySchema, profileSchema, sourceSchema, MAX_CANDIDATES, MAX_SOURCE_LENGTH } from "./schema";
+import { candidateSchema, decisionKeySchema, profileSchema, sourceSchema, MAX_CANDIDATES, MAX_SOURCE_LENGTH } from "./schema.ts";
 
 const evidenceSchema = z.strictObject({
   source: z.literal("original"),

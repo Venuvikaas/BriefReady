@@ -2,6 +2,12 @@ import { z } from "zod";
 import { candidateEnvelopeSchema } from "../domain/schema.ts";
 
 export const PROVIDER_MODEL = "openai/gpt-oss-120b";
+export const FREE_PREVIEW_MODEL = "openai/gpt-oss-20b";
+export type GroqModel = typeof PROVIDER_MODEL | typeof FREE_PREVIEW_MODEL;
+
+export function configuredGroqModel(value?: string): GroqModel {
+  return value === FREE_PREVIEW_MODEL ? FREE_PREVIEW_MODEL : PROVIDER_MODEL;
+}
 export const PROVIDER_BASE_URL = "https://api.groq.com/openai/v1";
 export const MAX_COMPLETION_TOKENS = 3_000;
 export const LONG_REQUEST_COMPLETION_TOKENS = 2_000;
@@ -108,8 +114,9 @@ export async function extractCandidates(
   prompt: { instructions: string; input: string; sourceCodeUnits?: number },
   clientSignal?: AbortSignal,
   transport = fetch,
+  model: GroqModel = PROVIDER_MODEL,
 ): Promise<ProviderResult> {
-  return requestStructuredReview(credential, prompt, { name: "briefready_extraction", schema: outputSchema }, clientSignal, transport);
+  return requestStructuredReview(credential, prompt, { name: "briefready_extraction", schema: outputSchema }, clientSignal, transport, model);
 }
 
 export async function requestStructuredReview(
@@ -118,6 +125,7 @@ export async function requestStructuredReview(
   format: { name: string; schema: object },
   clientSignal?: AbortSignal,
   transport = fetch,
+  model: GroqModel = PROVIDER_MODEL,
 ): Promise<ProviderResult> {
   const deadline = AbortSignal.timeout(PROVIDER_TIMEOUT_MS);
   const signal = clientSignal ? AbortSignal.any([clientSignal, deadline]) : deadline;
@@ -135,7 +143,7 @@ export async function requestStructuredReview(
       cache: "no-store",
       signal,
       body: JSON.stringify({
-        model: PROVIDER_MODEL,
+        model,
         messages: [
           { role: "system", content: prompt.instructions },
           { role: "user", content: prompt.input },
@@ -181,7 +189,7 @@ export async function requestStructuredReview(
   return {
     envelope,
     generationId: completion.id,
-    model: completion.model ?? PROVIDER_MODEL,
+    model: completion.model ?? model,
     finishReason: choice.finish_reason,
     usage,
   };

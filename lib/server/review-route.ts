@@ -1,7 +1,7 @@
-import { MAX_SOURCE_LENGTH, reviewRequestSchema } from "../domain/schema";
-import type { ReviewResponse } from "../domain/review";
-import type { extractCandidates } from "./provider";
-import { reviewRequest } from "./review-service";
+import { MAX_SOURCE_LENGTH, reviewRequestSchema } from "../domain/schema.ts";
+import type { ReviewResponse } from "../domain/review.ts";
+import type { extractCandidates, GroqModel } from "./provider.ts";
+import { reviewRequest } from "./review-service.ts";
 
 const MAX_REQUEST_BYTES = 64 * 1_024;
 
@@ -40,6 +40,7 @@ function fail(status: number, code: string, message: string, retryable = false) 
 
 export function createReviewHandler(options: {
   getCredential: () => string | undefined;
+  getModel?: () => GroqModel;
   extract?: typeof extractCandidates;
 }) {
   return async (request: Request) => {
@@ -77,7 +78,7 @@ export function createReviewHandler(options: {
     if (!input.success) return fail(400, "INVALID_REQUEST", "Enter a client request and use a supported project type.");
     try {
       return respond(await reviewRequest(input.data, {
-        credential: options.getCredential(), signal: request.signal, extract: options.extract,
+        credential: options.getCredential(), signal: request.signal, extract: options.extract, model: options.getModel?.(),
       }));
     } catch {
       return fail(500, "REVIEW_FAILED", "Review could not be completed. Basic Review is available locally.", true);

@@ -1,13 +1,13 @@
-import { createBasicReview } from "../domain/basic-review";
-import { reconcileFindings } from "../domain/hybrid-review";
-import { deriveDecisions } from "../domain/decisions";
-import { segmentSource } from "../domain/evidence";
-import { reviewQuestions, reviewWitnesses } from "../domain/impact-review";
-import { hasNonLatinPassage, resolveProfile } from "../domain/profiles";
-import type { Review, ReviewResponse } from "../domain/review";
-import { HYBRID_RULE_VERSION, type RequestedProfile } from "../domain/schema";
-import { buildExtractionPrompt } from "./prompt";
-import { extractCandidates, ProviderFailure } from "./provider";
+import { createBasicReview } from "../domain/basic-review.ts";
+import { reconcileFindings } from "../domain/hybrid-review.ts";
+import { deriveDecisions } from "../domain/decisions.ts";
+import { segmentSource } from "../domain/evidence.ts";
+import { reviewQuestions, reviewWitnesses } from "../domain/impact-review.ts";
+import { hasNonLatinPassage, resolveProfile } from "../domain/profiles.ts";
+import type { Review, ReviewResponse } from "../domain/review.ts";
+import { HYBRID_RULE_VERSION, type RequestedProfile } from "../domain/schema.ts";
+import { buildExtractionPrompt } from "./prompt.ts";
+import { extractCandidates, ProviderFailure, type GroqModel } from "./provider.ts";
 
 function basic(source: string, requested: RequestedProfile, reasonCode: string, message: string): ReviewResponse {
   const review = createBasicReview(source, requested, message);
@@ -16,7 +16,7 @@ function basic(source: string, requested: RequestedProfile, reasonCode: string, 
 
 export async function reviewRequest(
   input: { request: string; profile: RequestedProfile },
-  options: { credential?: string; signal?: AbortSignal; extract?: typeof extractCandidates },
+  options: { credential?: string; signal?: AbortSignal; extract?: typeof extractCandidates; model?: GroqModel },
 ): Promise<ReviewResponse> {
   const source = input.request;
   if (hasNonLatinPassage(source)) {
@@ -25,7 +25,7 @@ export async function reviewRequest(
   if (!options.credential) return basic(source, input.profile, "MODEL_DISABLED", "Automated review is unavailable in this environment.");
   const extractor = options.extract ?? extractCandidates;
   try {
-    const response = await extractor(options.credential, buildExtractionPrompt(source, input.profile), options.signal);
+    const response = await extractor(options.credential, buildExtractionPrompt(source, input.profile), options.signal, undefined, options.model);
     const result = reconcileFindings(source, response.envelope);
     if (!result.usable) {
       return basic(source, input.profile, "MODEL_INVALID", "GroqCloud returned no usable analysis. Source rules were used instead.");
