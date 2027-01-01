@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const MAX_SOURCE_LENGTH = 8_000;
 export const RELEASE_RULE_VERSION = "p1-2";
-export const HYBRID_RULE_VERSION = "hybrid-2";
-export const BASIC_RULE_VERSION = "basic-3";
+export const HYBRID_RULE_VERSION = "hybrid-2.1";
+export const BASIC_RULE_VERSION = "basic-3.1";
 
 export const sourceSchema = z.string()
   .refine((source) => source.length <= MAX_SOURCE_LENGTH, "Keep the request to 8,000 characters or fewer.")
