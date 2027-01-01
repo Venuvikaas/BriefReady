@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type ClipboardEvent, type FormEvent } from "react";
 import { createBasicReview } from "@/lib/domain/basic-review";
+import type { Evidence } from "@/lib/domain/evidence";
 import { reviewResponseSchema, type Review } from "@/lib/domain/review";
+import { reduceSession } from "@/lib/domain/review-session";
 import { MAX_SOURCE_LENGTH, requestedProfileSchema, sourceSchema, type RequestedProfile } from "@/lib/domain/schema";
 import { applyTextareaEdit, normalizeTextareaValue, replaceTextareaRange } from "./request-text";
 import { ReviewResults } from "./review-results";
@@ -12,10 +14,12 @@ const example = "We need a website for our community bakery so people can ask ab
 export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean }) {
   const [source, setSource] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
-  const [review, setReview] = useState<Review | null>(null);
+  const [session, dispatch] = useReducer(reduceSession, null);
+  const sessionRef = useRef(session);
   const [profile, setProfile] = useState<RequestedProfile>("auto");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [clipboardStatus, setClipboardStatus] = useState("");
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLPreElement>(null);
@@ -31,7 +35,15 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
     }
   }, [source]);
 
+  useLayoutEffect(() => { sessionRef.current = session; }, [session]);
+
   useEffect(() => () => pendingRequest.current?.abort(), []);
+  useEffect(() => {
+    if (!session?.dirty) return;
+    function warn(event: BeforeUnloadEvent) { event.preventDefault(); event.returnValue = ""; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [session?.dirty]);
 
   function cancelReview() {
     if (!pendingRequest.current) return;
@@ -45,6 +57,7 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
     if (next !== source) cancelReview();
     setSource(next);
     setError("");
+    setNotice("");
   }
 
   function pasteSource(event: ClipboardEvent<HTMLTextAreaElement>) {
@@ -65,57 +78,103 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
     updateSource(next);
   }
 
-  function acceptSource() {
-    const result = sourceSchema.safeParse(source);
+  function acceptSource(value = source) {
+    const result = sourceSchema.safeParse(value);
     if (!result.success) {
       setError(result.error.issues[0].message);
       inputRef.current?.focus();
       return null;
     }
 
-    copyAttempt.current++;
-    setPreview(result.data);
     setError("");
-    setClipboardStatus("");
     return result.data;
   }
 
-  async function reviewSource(useLocal: boolean) {
-    const raw = acceptSource();
+  function showSource(raw: string | null) {
+    copyAttempt.current++;
+    setPreview(raw);
+    setClipboardStatus("");
+  }
+
+  function install(next: Review, explicitBasic = false) {
+    if (sessionRef.current?.dirty) {
+      if (next.mode === "basic" && !explicitBasic) {
+        setNotice(`${next.warnings[0] ?? "Automated review is unavailable."} Your previous edits are still here.`);
+        return;
+      }
+      if (!window.confirm("Replace this review and discard your current edits?")) {
+        setNotice("Kept your current review and edits.");
+        return;
+      }
+    }
+    showSource(next.source);
+    dispatch({ type: "install", review: next });
+  }
+
+  function clearWorkspace() {
+    if (sessionRef.current?.dirty && !window.confirm("Clear the workspace and discard your current edits?")) return;
+    cancelReview();
+    dispatch({ type: "clear" });
+    showSource(null);
+    updateSource("");
+    inputRef.current?.focus();
+  }
+
+  function selectedEvidence(): Evidence | null {
+    const selection = window.getSelection();
+    const element = previewRef.current;
+    const raw = sessionRef.current?.original.source;
+    if (!selection || selection.isCollapsed || selection.rangeCount !== 1 || !element || raw === undefined) return null;
+    const range = selection.getRangeAt(0);
+    if (!element.contains(range.startContainer) || !element.contains(range.endContainer)) return null;
+    const prefix = document.createRange();
+    prefix.selectNodeContents(element);
+    prefix.setEnd(range.startContainer, range.startOffset);
+    const start = prefix.toString().length;
+    const quote = range.toString();
+    const end = start + quote.length;
+    return quote.trim() && raw.slice(start, end) === quote ? { source: "original", start, end, quote } : null;
+  }
+
+  async function reviewSource(useLocal: boolean, retry = false) {
+    const current = sessionRef.current;
+    const raw = acceptSource(retry ? current?.original.source : source);
     if (raw === null) return;
     cancelReview();
-    setReview(null);
+    setNotice("");
+    if (!current) showSource(raw);
+    const requested = retry && current && current.profile !== "general" ? current.profile : profile;
     if (useLocal) {
-      setReview(createBasicReview(raw, profile, "You selected Basic Review. This request stayed in your browser."));
+      install(createBasicReview(raw, requested, "Basic Review runs in your browser."), true);
       return;
     }
     const id = ++attempt.current;
     const controller = new AbortController();
     pendingRequest.current = controller;
     setLoading(true);
-    const timeout = window.setTimeout(() => controller.abort(), 26_000);
+    const timeout = window.setTimeout(() => controller.abort(), 25_000);
     try {
       const response = await fetch("/api/review", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request: raw, profile }),
+        body: JSON.stringify({ request: raw, profile: requested }),
         signal: controller.signal,
       });
       if (id !== attempt.current) return;
       if (response.status === 429) {
-        setReview(createBasicReview(raw, profile, "The live review rate limit was reached. Wait before trying again."));
+        install(createBasicReview(raw, requested, "The live review rate limit was reached. Wait before trying again."));
         return;
       }
       const parsed = reviewResponseSchema.safeParse(await response.json());
       if (id !== attempt.current) return;
       if (!response.ok || !parsed.success || !parsed.data.ok || parsed.data.review.source !== raw) {
-        setReview(createBasicReview(raw, profile, "The live response could not be verified."));
+        install(createBasicReview(raw, requested, "The live response could not be verified."));
         return;
       }
-      setReview(parsed.data.review);
+      install(parsed.data.review);
     } catch {
       if (id !== attempt.current) return;
-      setReview(createBasicReview(raw, profile, "The live review did not finish. You can retry when ready."));
+      install(createBasicReview(raw, requested, "The live review did not finish. You can retry when ready."));
     } finally {
       window.clearTimeout(timeout);
       if (id === attempt.current) {
@@ -128,7 +187,10 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (liveReview) void reviewSource(false);
-    else acceptSource();
+    else {
+      const raw = acceptSource();
+      if (raw !== null) showSource(raw);
+    }
   }
 
   async function copySource() {
@@ -199,6 +261,7 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
           </>
         )}
         {error && <p id="request-error" role="alert" className="mt-3 text-sm font-medium text-red-800">{error}</p>}
+        {notice && <p role="status" className="mt-3 text-sm text-muted">{notice}</p>}
         <div className="mt-5 flex flex-wrap gap-2">
           <button type="submit" className="action action-primary" disabled={loading}>{liveReview ? "Review request" : "Preview source"}</button>
           {liveReview && <button type="button" className="action" onClick={() => void reviewSource(true)}>Basic Review</button>}
@@ -223,7 +286,8 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
           {!loading && (clipboardStatus || (preview !== null && preview === source && "Source ready to copy."))}
         </p>
       </section>
-      {review && <ReviewResults key={review.id} review={review} />}
+      {session && <ReviewResults key={session.original.id} session={session} dispatch={dispatch} getSelection={selectedEvidence}
+        retry={() => { if (!loading) void reviewSource(false, true); }} clear={clearWorkspace} />}
     </div>
   );
 }

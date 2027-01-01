@@ -62,3 +62,11 @@ Typecheck, lint, the production build, 51 domain and integration tests, and nine
 A real request through the local production build returned four exact confirmations in 2.894 seconds. The initial probe exposed a difference between the Next.js listener URL and the browser host. The route now checks the HTTP host and preserves the origin protocol check. A browser regression covers the actual same-origin POST.
 
 The [protected M1 Preview](https://briefready-32bm63rnj-venuvikaas.vercel.app/) returned HTTP 302 when signed out. A signed-in florist request confirmed the goal and contact form, preserved the payment exclusion and optional gallery, kept ASAP Unclear, and marked acceptance criteria Missing. The visible draft copied successfully and the local Basic Review action worked from the deployed page. The Groq key is a sensitive Preview variable. M1 passed.
+
+## M2 verification and P0 reference
+
+The [protected M2 Preview](https://briefready-m4mmkr7gr-venuvikaas.vercel.app/) ran a fresh bike repair website request through Groq. The returned checklist contained the required contact form. The draft preserved the optional gallery, payments exclusion, and unresolved timing. I saved a synthetic attested launch answer in the deployed review. The previous request wording stayed in finding history, the draft identified the attestation, timing disappeared from open questions, and each of the three outputs copied separately.
+
+The local production-build browser suite passed all 10 tests. The tests covered manually confirming an exact source segment in Basic Review, retrying a failed live review without losing edits, independent clipboard contents, and cancelling and accepting discard. The domain and integration suite passed 56 checks, including exact span integrity, unverified edits, excluding optional work from mandatory output, and skipping the provider for clearly out-of-scope scripts.
+
+The P0 evaluation reference is this milestone's source with extraction guard `p0-1`, prompt `dev-4`, GPT-OSS 120B, and singleton question ranking. Replaying the stored development envelopes produced 40/40 exact confirmations and 38/40 covering citation-and-field matches. This is the P0 reference for same-envelope P1 comparison.

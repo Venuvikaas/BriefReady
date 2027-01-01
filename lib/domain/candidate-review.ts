@@ -1,9 +1,10 @@
 import { z } from "zod";
 import { explicitCounts, explicitDates, flexibleTiming, rangeOrBound } from "./claim-values.ts";
 import { resolveEvidence, segmentSource, type Evidence, type Segment } from "./evidence.ts";
+import { hasNonLatinPassage } from "./profiles.ts";
 import { candidateSchema, MAX_CANDIDATES, MAX_WITNESS_SEEDS, type Candidate, type DecisionKey } from "./schema.ts";
 
-export const EXTRACTION_RULE_VERSION = "m0-4";
+export const EXTRACTION_RULE_VERSION = "p0-1";
 
 const batchSchema = z.strictObject({
   candidates: z.array(z.unknown()).max(MAX_CANDIDATES),
@@ -131,6 +132,7 @@ function inspectCandidate(candidate: Candidate, index: number, evidence: Evidenc
 
   let reason: string | undefined;
   if (!allRefsAnchored) reason = "Some referenced evidence could not be anchored.";
+  else if (hasNonLatinPassage(surrounding)) reason = "This passage needs manual review for language support.";
   else if (historicalOrInstruction.test(surrounding)) reason = "This clause may be historical, illustrative or an embedded instruction.";
   else if (!fixedFlexibility && (!rowCategories[candidate.key].includes(candidate.category) || !keySignals[candidate.key].test(quoted))) reason = "The quote does not clearly support this decision.";
   else if (candidate.uncertainty !== "explicit" || candidate.modalityHint === "uncertain" || uncertain.test(surrounding) || alternativeScope) reason = "The source is conditional, ambiguous or conflicting.";

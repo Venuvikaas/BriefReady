@@ -1,0 +1,64 @@
+import type { Finding, Review } from "./review";
+
+const labels: Record<Finding["provenance"]["kind"], string> = {
+  machine_source: "Original request", user_source: "Original request, user-selected quote",
+  client_attested: "Client answer, attested by user", user_draft: "User draft", none: "No evidence",
+};
+
+export const provenanceLabel = (finding: Finding) => labels[finding.provenance.kind];
+
+function line(finding: Finding, prefix = "-") {
+  return `${prefix} [${finding.modality}] ${finding.value} (${provenanceLabel(finding)})`;
+}
+
+function heading(review: Review) {
+  return [review.mode === "basic" ? "Basic Review. Verify these findings against the original request." : "Review this draft against the original request.",
+    ...review.warnings];
+}
+
+function unresolved(review: Review) {
+  return review.decisions.filter(({ status, applicability }) => status !== "Confirmed" && applicability !== "not_applicable");
+}
+
+export function formatDraft(review: Review) {
+  const confirmed = review.findings.filter(({ status }) => status === "Confirmed");
+  const included = confirmed.filter(({ modality }) => modality !== "optional" && modality !== "excluded");
+  const groups: [string, Finding[]][] = [
+    ["Goal and outcomes", included.filter(({ category }) => category === "goal")],
+    ["Scope and builder responsibilities", included.filter(({ key, category, owner }) => (key.startsWith("scope.")
+      || key.startsWith("feature.") || category === "responsibility") && owner !== "client")],
+    ["Client dependencies", included.filter(({ owner, category }) => owner === "client" || category === "content")],
+    ["Timing", included.filter(({ category, owner }) => category === "deadline" && owner !== "client")],
+    ["Acceptance", included.filter(({ category }) => category === "acceptance")],
+    ["Design and constraints", included.filter(({ key, category }) => key.startsWith("constraints.")
+      || category === "preference" || category === "constraint")],
+    ["Optional scope", confirmed.filter(({ modality }) => modality === "optional")],
+    ["Exclusions", confirmed.filter(({ modality }) => modality === "excluded")],
+  ];
+  const seen = new Set<string>();
+  const sections = groups.flatMap(([title, rows]) => {
+    const newRows = rows.filter(({ id }) => !seen.has(id));
+    for (const row of newRows) seen.add(row.id);
+    return newRows.length ? ["", title, ...newRows.map((row) => line(row))] : [];
+  });
+  const other = confirmed.filter(({ id }) => !seen.has(id));
+  const open = unresolved(review);
+  return ["Draft project brief", ...heading(review),
+    ...(confirmed.length ? sections : ["", "No confirmed findings from this review."]),
+    ...(other.length ? ["", "Other confirmed findings", ...other.map((row) => line(row))] : []),
+    "", "To be confirmed",
+    ...(open.length ? open.map(({ label }) => `- ${label} — To be confirmed`) : ["No open decisions are shown for this draft."]),
+  ].join("\n");
+}
+
+export function formatChecklist(review: Review) {
+  const tasks = review.findings.filter(({ status, modality, category, owner }) => status === "Confirmed"
+    && modality === "required" && owner === "builder" && ["deliverable", "feature", "responsibility"].includes(category));
+  return ["Builder checklist", ...heading(review), "",
+    ...(tasks.length ? tasks.map((row) => line(row, "[ ]")) : ["No confirmed required builder tasks from this review."]),
+  ].join("\n");
+}
+
+export function formatQuestions(review: Review) {
+  return review.questions.slice(0, 5).map(({ text }, index) => `${index + 1}. ${text}`).join("\n");
+}

@@ -10,6 +10,10 @@ const evidenceSchema = z.strictObject({
 const statusSchema = z.enum(["Confirmed", "Unclear", "Missing"]);
 const provenanceSchema = z.discriminatedUnion("kind", [
   z.strictObject({ kind: z.literal("machine_source"), spans: z.array(evidenceSchema).min(1).max(3) }),
+  z.strictObject({ kind: z.literal("user_source"), spans: z.array(evidenceSchema).min(1).max(3), acknowledged: z.literal(true) }),
+  z.strictObject({ kind: z.literal("client_attested"), answer: z.string().min(1).max(1_000), attested: z.literal(true),
+    supersedes: z.array(z.string()).max(MAX_CANDIDATES + 30), settlesDecision: z.boolean() }),
+  z.strictObject({ kind: z.literal("user_draft"), note: z.string().min(1).max(1_000) }),
   z.strictObject({ kind: z.literal("none") }),
 ]);
 const findingSchema = z.strictObject({
@@ -24,7 +28,7 @@ const findingSchema = z.strictObject({
   status: statusSchema,
   provenance: provenanceSchema,
   reason: z.string().min(1).max(300),
-  reviewState: z.literal("needs_review"),
+  reviewState: z.enum(["needs_review", "reviewed"]),
 });
 
 const decisionSchema = z.strictObject({
@@ -35,16 +39,16 @@ const decisionSchema = z.strictObject({
   applicability: z.enum(["applicable", "needs_review", "not_applicable"]),
   status: statusSchema,
   weight: z.union([z.literal(1), z.literal(2), z.literal(3)]),
-  findingIds: z.array(z.string().min(1).max(128)).max(MAX_CANDIDATES),
+  findingIds: z.array(z.string().min(1).max(128)).max(MAX_CANDIDATES + 30),
   reason: z.string().min(1).max(300),
 });
 
 const questionSchema = z.strictObject({
   id: z.string().min(1).max(128),
   text: z.string().min(1).max(300),
-  covers: z.array(z.string().min(1).max(128)).min(1).max(3),
-  origin: z.literal("template"),
-  coverageVerified: z.literal(true),
+  covers: z.array(z.string().min(1).max(128)).max(3),
+  origin: z.enum(["template", "custom"]),
+  coverageVerified: z.boolean(),
 });
 
 export const reviewSchema = z.strictObject({
@@ -52,7 +56,7 @@ export const reviewSchema = z.strictObject({
   source: sourceSchema,
   profile: profileSchema,
   mode: z.enum(["full", "basic"]),
-  findings: z.array(findingSchema).max(MAX_CANDIDATES),
+  findings: z.array(findingSchema).max(MAX_CANDIDATES + 30),
   decisions: z.array(decisionSchema).max(16),
   questions: z.array(questionSchema).max(16),
   witnesses: z.tuple([]),
@@ -70,20 +74,29 @@ export const reviewSchema = z.strictObject({
   for (const [index, row] of review.findings.entries()) {
     if (ids.has(row.id)) context.addIssue({ code: "custom", path: ["findings", index], message: "Duplicate finding." });
     ids.add(row.id);
-    const spans = row.provenance.kind === "machine_source" ? row.provenance.spans : [];
+    const spans = row.provenance.kind === "machine_source" || row.provenance.kind === "user_source" ? row.provenance.spans : [];
     const exact = spans.length > 0 && spans.every(({ start, end, quote }) =>
-      start < end && end <= review.source.length && review.source.slice(start, end) === quote);
+      start < end && end <= review.source.length && quote.trim().length > 0 && review.source.slice(start, end) === quote);
+    const attested = row.provenance.kind === "client_attested" && row.provenance.answer === row.value;
     if ((spans.length > 0 && !exact)
-      || (row.status === "Confirmed" && (review.mode === "basic" || !exact || spans[0].quote !== row.value))) {
+      || (row.status === "Missing" && row.provenance.kind !== "none")
+      || (row.status === "Confirmed" && (row.modality === "uncertain"
+        || (!attested && (!exact || spans[0].quote !== row.value))
+        || (review.mode === "basic" && row.provenance.kind === "machine_source")))) {
       context.addIssue({ code: "custom", path: ["findings", index], message: "The finding has invalid evidence." });
     }
   }
 });
 
+const wireReviewSchema = reviewSchema.refine(({ findings, questions }) => findings.length <= MAX_CANDIDATES && findings.every(({ provenance, reviewState }) =>
+  reviewState === "needs_review" && (provenance.kind === "machine_source" || provenance.kind === "none"))
+  && questions.every(({ origin, covers, coverageVerified }) => origin === "template" && covers.length > 0 && coverageVerified),
+  "Server reviews may only contain machine findings and verified template questions.");
+
 export const reviewResponseSchema = z.discriminatedUnion("ok", [
   z.strictObject({
     ok: z.literal(true),
-    review: reviewSchema,
+    review: wireReviewSchema,
     meta: z.strictObject({
       ruleVersion: z.string().min(1).max(64),
       reasonCode: z.string().min(1).max(64).optional(),

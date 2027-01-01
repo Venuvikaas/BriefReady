@@ -27,25 +27,3 @@ export function createBasicReview(source: string, requested: RequestedProfile, r
     meta: { analysisStatus: "degraded", ruleVersion: BASIC_RULE_VERSION },
   };
 }
-
-export function formatDraft(review: Review) {
-  const confirmed = review.findings.filter(({ status }) => status === "Confirmed");
-  const included = confirmed.filter(({ modality }) => modality !== "optional" && modality !== "excluded");
-  const qualified = confirmed.filter(({ modality }) => modality === "optional" || modality === "excluded");
-  const unresolved = review.decisions.filter(({ status, applicability }) => status !== "Confirmed" && applicability !== "not_applicable");
-  const quote = (finding: Finding) => "- [" + finding.modality + "] " + finding.value + " (original request)";
-  return [
-    "Draft project brief",
-    review.mode === "basic" ? "Basic Review. Please verify all decisions using the original request." : "Review this draft against the original request.",
-    ...review.warnings,
-    "",
-    "Confirmed in the request",
-    ...(included.length ? included.map(quote) : ["No confirmed findings from this review."]),
-    "",
-    "Options and exclusions",
-    ...(qualified.length ? qualified.map(quote) : ["None established in this review."]),
-    "",
-    "To be confirmed",
-    ...(unresolved.length ? unresolved.map(({ label }) => "- " + label + " — To be confirmed") : ["No open decisions are shown for this draft."]),
-  ].join("\n");
-}

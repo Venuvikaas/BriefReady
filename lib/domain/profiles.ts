@@ -10,3 +10,10 @@ export function resolveProfile(source: string, requested: RequestedProfile): Pro
   if (website === simpleApp) return "general";
   return website ? "website" : "simple_app";
 }
+
+// A limited script check catches clearly out-of-scope requests without guessing a language from names.
+export function hasNonLatinPassage(text: string) {
+  const letters = text.match(/\p{Letter}/gu) ?? [];
+  const nonLatin = letters.filter((letter) => !/\p{Script_Extensions=Latin}/u.test(letter)).length;
+  return nonLatin >= 12 && nonLatin / letters.length >= 0.55;
+}

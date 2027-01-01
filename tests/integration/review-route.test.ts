@@ -99,4 +99,16 @@ describe("review route", () => {
     if (!result.ok) return;
     expect(result.review.findings).toHaveLength(1);
   });
+
+  it("keeps a clearly out-of-scope language in Basic Review without a provider call", async () => {
+    const extract = vi.fn();
+    const request = "サイトを制作してください。お問い合わせ機能と運用方法について相談したいです。";
+    const response = await createReviewHandler({ getCredential: () => "integration-fixture", extract })(
+      post(JSON.stringify({ request, profile: "auto" })),
+    );
+    expect(reviewResponseSchema.parse(await response.json())).toMatchObject({
+      ok: true, review: { mode: "basic", source: request }, meta: { reasonCode: "UNSUPPORTED_LANGUAGE" },
+    });
+    expect(extract).not.toHaveBeenCalled();
+  });
 });

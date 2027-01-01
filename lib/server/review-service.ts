@@ -1,7 +1,8 @@
 import { createBasicReview } from "../domain/basic-review";
 import { checkCandidateEnvelope, EXTRACTION_RULE_VERSION } from "../domain/candidate-review";
 import { deriveDecisions, deriveQuestions } from "../domain/decisions";
-import { resolveProfile } from "../domain/profiles";
+import { segmentSource } from "../domain/evidence";
+import { hasNonLatinPassage, resolveProfile } from "../domain/profiles";
 import type { Finding, ReviewResponse } from "../domain/review";
 import type { RequestedProfile } from "../domain/schema";
 import { buildExtractionPrompt } from "./prompt";
@@ -17,6 +18,9 @@ export async function reviewRequest(
   options: { credential?: string; signal?: AbortSignal; extract?: typeof extractCandidates },
 ): Promise<ReviewResponse> {
   const source = input.request;
+  if (hasNonLatinPassage(source)) {
+    return basic(source, "auto", "UNSUPPORTED_LANGUAGE", "This request appears to need language support beyond English. Use Basic Review to verify it manually.");
+  }
   if (!options.credential) return basic(source, input.profile, "MODEL_DISABLED", "Automated review is unavailable in this environment.");
   const extractor = options.extract ?? extractCandidates;
   try {
@@ -32,12 +36,14 @@ export async function reviewRequest(
       provenance: { kind: "machine_source", spans: evidence }, reviewState: "needs_review",
     }));
     const decisions = deriveDecisions(profile, findings, "full");
+    const warnings = result.partial ? ["Some findings could not be validated or the extraction reached a limit."] : [];
+    if (segmentSource(source).some(({ text }) => hasNonLatinPassage(text))) warnings.push("Verify passages outside English manually.");
     return {
       ok: true,
       review: {
         id: crypto.randomUUID(), source, profile, mode: "full", findings, decisions,
         questions: deriveQuestions(decisions), witnesses: [], witnessSeeds: [],
-        warnings: result.partial ? ["Some findings could not be validated or the extraction reached a limit."] : [],
+        warnings,
         meta: { analysisStatus: result.partial ? "partial" : "complete", ruleVersion: EXTRACTION_RULE_VERSION },
       },
       meta: { ruleVersion: EXTRACTION_RULE_VERSION },

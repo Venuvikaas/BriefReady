@@ -1,17 +1,21 @@
-import { useRef, useState } from "react";
-import { formatDraft } from "@/lib/domain/basic-review";
-import type { Review } from "@/lib/domain/review";
+import { useRef, useState, type Dispatch } from "react";
+import { formatChecklist, formatDraft, formatQuestions, provenanceLabel } from "@/lib/domain/review-output";
+import { projectReview, reduceSession, type ReviewSession } from "@/lib/domain/review-session";
+import type { Evidence } from "@/lib/domain/evidence";
+import { profileSchema } from "@/lib/domain/schema";
+import { AnswerEditor, FindingEditor } from "./finding-editor";
 
-export function ReviewResults({ review }: { review: Review }) {
-  const draft = formatDraft(review);
+const profiles = { general: "General", website: "Website", simple_app: "Simple web app" };
+
+function CopyOutput({ label, button, copyLabel, value, fallback }: { label: string; button: string; copyLabel: string; value: string; fallback?: string }) {
   const output = useRef<HTMLPreElement>(null);
-  const [copyStatus, setCopyStatus] = useState("");
+  const [status, setStatus] = useState("");
 
-  async function copyDraft() {
-    setCopyStatus("");
+  async function copy() {
+    setStatus("");
     try {
-      await navigator.clipboard.writeText(draft);
-      setCopyStatus("Draft copied.");
+      await navigator.clipboard.writeText(value);
+      setStatus(`${copyLabel} copied.`);
     } catch {
       const element = output.current;
       if (element) {
@@ -22,37 +26,84 @@ export function ReviewResults({ review }: { review: Review }) {
         selection?.removeAllRanges();
         selection?.addRange(range);
       }
-      setCopyStatus("Clipboard unavailable. Copy the selected draft manually.");
+      setStatus(`Clipboard unavailable. Copy the selected ${copyLabel.toLowerCase()} manually.`);
     }
   }
 
-  const missing = review.decisions.filter(({ status }) => status === "Missing");
+  return (
+    <section className="min-w-0 rounded-lg border border-line p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="font-semibold">{label}</h3>
+        <button type="button" className="action" disabled={!value} onClick={copy}>{button}</button>
+      </div>
+      <pre ref={output} tabIndex={0} aria-label={label} className="mt-2 rounded-lg bg-canvas p-3 font-sans text-sm whitespace-pre-wrap wrap-anywhere">{value || fallback}</pre>
+      <p role="status" className="text-sm text-muted" hidden={!status}>{status}</p>
+    </section>
+  );
+}
+
+export function ReviewResults({ session, dispatch, getSelection, retry, clear }: {
+  session: ReviewSession;
+  dispatch: Dispatch<Parameters<typeof reduceSession>[1]>;
+  getSelection: () => Evidence | null;
+  retry: () => void;
+  clear: () => void;
+}) {
+  const review = projectReview(session);
+  const [editor, setEditor] = useState<string | null>(null);
+  const [answerFor, setAnswerFor] = useState<string | null>(null);
+  const editedFinding = review.findings.find(({ id }) => id === editor);
+  const open = review.decisions.filter(({ status, applicability }) => status !== "Confirmed" && applicability !== "not_applicable");
+  const blockers = open.filter(({ weight }) => weight === 3).length;
+  const ignored = review.decisions.filter(({ applicability }) => applicability === "not_applicable");
+
   return (
     <section className="workspace-panel md:col-span-2" aria-labelledby="results-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-lg font-semibold" id="results-heading">{review.mode === "basic" ? "Basic Review" : "Review findings"}</h2>
-        <span className="rounded-full bg-canvas px-3 py-1 text-xs font-semibold">
-          {review.profile === "simple_app" ? "Simple web app" : review.profile === "website" ? "Website" : "General"}
-        </span>
+        <div>
+          <h2 className="text-xl font-semibold" id="results-heading">{review.mode === "basic" ? "Basic Review" : "Review findings"}</h2>
+          <p className="mt-1 text-sm text-muted" role="status">{open.length} open decisions · {blockers} blockers</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="text-sm">Review project type <select className="ml-1 rounded-lg border border-line bg-white p-2" value={session.profile}
+            onChange={(event) => dispatch({ type: "profile", profile: profileSchema.parse(event.currentTarget.value) })}>
+            {profileSchema.options.map((profile) => <option key={profile} value={profile}>{profiles[profile]}</option>)}
+          </select></label>
+          {review.mode === "basic" && <button type="button" className="action" onClick={retry}>Retry live review</button>}
+          <button type="button" className="action" onClick={clear}>Clear workspace</button>
+        </div>
       </div>
       {review.warnings.length > 0 && (
         <ul className="mt-3 list-disc space-y-1 rounded-lg bg-amber-50 py-3 pr-4 pl-8 text-sm text-amber-950">
           {review.warnings.map((warning) => <li key={warning}>{warning}</li>)}
         </ul>
       )}
-      <div className="mt-5 grid gap-5 lg:grid-cols-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+        <h3 className="font-semibold">Findings</h3>
+        <button type="button" className="action" disabled={review.findings.length >= 60} onClick={() => setEditor("new")}>Add finding</button>
+      </div>
+      {editor && (editedFinding || editor === "new") && <div className="mt-2">
+        <FindingEditor key={editor} source={review.source} finding={editedFinding} getSelection={getSelection}
+          save={(finding, replaces) => { dispatch({ type: "save", finding, replaces }); setEditor(null); }} cancel={() => setEditor(null)} />
+      </div>}
+      <div className="mt-3 grid gap-5 lg:grid-cols-3">
         {(["Confirmed", "Unclear"] as const).map((status) => {
           const findings = review.findings.filter((finding) => finding.status === status);
           return (
             <section key={status} className="min-w-0 space-y-2">
-              <h3 className="font-semibold">{status} <span className="text-sm font-normal text-muted">({findings.length})</span></h3>
+              <h4 className="font-semibold">{status} <span className="text-sm font-normal text-muted">({findings.length})</span></h4>
               {findings.length === 0 && <p className="text-sm text-muted">No {status.toLowerCase()} findings.</p>}
               <ul className="space-y-2">
                 {findings.map((finding) => (
                   <li key={finding.id} className="rounded-lg border border-line p-3">
                     <p className="text-xs font-semibold capitalize text-muted">{finding.category} · {finding.modality}</p>
                     <blockquote className="my-1 text-sm whitespace-pre-wrap wrap-anywhere">{finding.value}</blockquote>
-                    <p className="text-xs text-muted">{finding.reason}</p>
+                    <p className="text-xs font-medium">{provenanceLabel(finding)}</p>
+                    <p className="mt-1 text-xs text-muted">{finding.reason}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <button type="button" className="action" onClick={() => setEditor(finding.id)}>Edit finding</button>
+                      <button type="button" className="action" onClick={() => dispatch({ type: "remove", id: finding.id })}>Remove</button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -60,10 +111,9 @@ export function ReviewResults({ review }: { review: Review }) {
           );
         })}
         <section className="min-w-0 space-y-2">
-          <h3 className="font-semibold">Missing <span className="text-sm font-normal text-muted">({missing.length})</span></h3>
-          {missing.length === 0 && <p className="text-sm text-muted">No missing decisions detected.</p>}
+          <h4 className="font-semibold">Missing <span className="text-sm font-normal text-muted">({open.filter(({ status }) => status === "Missing").length})</span></h4>
           <ul className="space-y-2">
-            {missing.map((decision) => (
+            {open.filter(({ status }) => status === "Missing").map((decision) => (
               <li key={decision.id} className="rounded-lg border border-line p-3 text-sm">
                 <p className="font-medium">{decision.label}</p>
                 <p className="text-xs text-muted">{decision.reason}</p>
@@ -72,13 +122,56 @@ export function ReviewResults({ review }: { review: Review }) {
           </ul>
         </section>
       </div>
-      <div className="mt-6 border-t border-line pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Draft brief</h3>
-          <button type="button" className="action" onClick={copyDraft}>Copy draft</button>
-        </div>
-        <pre ref={output} tabIndex={0} aria-label="Draft brief" className="mt-2 rounded-lg bg-canvas p-4 font-sans text-sm whitespace-pre-wrap wrap-anywhere">{draft}</pre>
-        <p role="status" className="mt-2 text-sm text-muted">{copyStatus}</p>
+      <section className="mt-6 border-t border-line pt-4" aria-label="Open decisions">
+        <h3 className="font-semibold">Open decisions</h3>
+        {open.length === 0 && <p className="mt-2 text-sm text-muted">There are no open decisions in this review.</p>}
+        <ul className="mt-2 grid gap-2 sm:grid-cols-2">
+          {open.map((decision) => <li key={decision.id} className="min-w-0 rounded-lg border border-line p-3">
+            <h4 className="text-sm font-semibold">{decision.label}</h4>
+            <p className="mt-1 text-xs text-muted">{decision.status} · {decision.reason}</p>
+            {answerFor === decision.id ? <AnswerEditor key={decision.id} decision={decision} cancel={() => setAnswerFor(null)}
+              save={(finding) => { dispatch({ type: "answer", finding }); setAnswerFor(null); }} /> : (
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button type="button" className="action" onClick={() => setAnswerFor(decision.id)}>Record client answer</button>
+                <button type="button" className="action" onClick={() => dispatch({ type: "ignore", id: decision.id })}>Mark not applicable</button>
+              </div>
+            )}
+          </li>)}
+        </ul>
+        {ignored.length > 0 && <ul className="mt-3 space-y-2 text-sm">{ignored.map(({ id, label }) => <li key={id}>
+          {label} · Not applicable <button type="button" className="action ml-2" onClick={() => dispatch({ type: "ignore", id })}>Reopen</button>
+        </li>)}</ul>}
+      </section>
+      {session.history.length > 0 && <details className="mt-4 rounded-lg border border-line p-3 text-sm">
+        <summary className="cursor-pointer font-medium">Previous findings ({session.history.length})</summary>
+        <ul className="mt-2 space-y-2">{session.history.map(({ finding, reason }) => <li key={finding.id}>
+          <span className="capitalize">{reason}</span> · {provenanceLabel(finding)}<blockquote className="whitespace-pre-wrap wrap-anywhere">{finding.value}</blockquote>
+        </li>)}</ul>
+      </details>}
+      <section className="mt-6 border-t border-line pt-4" aria-label="Edit clarification questions">
+        <h3 className="font-semibold">Clarification questions</h3>
+        <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
+          {review.questions.map((question, index) => (
+            <li key={question.id}>
+              <form key={question.text} className="flex flex-wrap items-center gap-2" onSubmit={(event) => {
+                event.preventDefault();
+                const text = String(new FormData(event.currentTarget).get("question") ?? "").trim();
+                if (text && text !== question.text) dispatch({ type: "question", id: question.id, text });
+              }}>
+                <label className="min-w-48 flex-1"><span className="sr-only">Question {index + 1}</span>
+                  <input className="w-full rounded-lg border border-line bg-white p-2" name="question" defaultValue={question.text} maxLength={300} required />
+                </label>
+                <button type="submit" className="action">Save question</button>
+              </form>
+              {question.origin === "custom" && <p className="mt-1 text-xs text-muted">Custom wording · Coverage unverified <button type="button" className="underline" onClick={() => dispatch({ type: "question", id: question.id, text: "" })}>Reset question</button></p>}
+            </li>
+          ))}
+        </ol>
+      </section>
+      <div className="mt-6 grid gap-3 border-t border-line pt-4 lg:grid-cols-2">
+        <CopyOutput label="Draft brief" button="Copy draft" copyLabel="Draft" value={formatDraft(review)} />
+        <CopyOutput label="Builder checklist" button="Copy checklist" copyLabel="Checklist" value={formatChecklist(review)} />
+        <CopyOutput label="Questions to send" button="Copy questions" copyLabel="Questions" value={formatQuestions(review)} fallback="No clarification questions to copy." />
       </div>
     </section>
   );

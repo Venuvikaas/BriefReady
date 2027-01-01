@@ -79,7 +79,54 @@ test("keeps Basic Review in the browser and cancels an in-flight request when so
   await input.fill("New request. Need it soon.");
   await page.getByRole("button", { name: "Basic Review" }).click();
   await expect(page.getByRole("heading", { name: "Basic Review" })).toBeVisible();
-  await expect(page.getByText("You selected Basic Review. This request stayed in your browser.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Basic Review runs in your browser.", { exact: true })).toBeVisible();
   expect(await page.getByLabel("Original request").textContent()).toBe("New request. Need it soon.");
   expect(providerRequests).toBe(1);
+});
+
+test("edits a Basic Review, attests an answer and copies all three derived outputs independently", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async (value: string) => {
+      document.documentElement.dataset.copied = value;
+    } } });
+  });
+  let liveCalls = 0;
+  await page.route("**/api/review", async (route) => { liveCalls++; await route.abort("failed"); });
+  await page.goto("/");
+  const input = page.getByLabel("Client request");
+  await input.fill("A website for our florist. Add a contact form. No online payments. Can we launch ASAP?");
+  await page.getByRole("button", { name: "Basic Review", exact: true }).click();
+  await page.getByRole("button", { name: "Add finding" }).click();
+  const editor = page.getByRole("form", { name: "New finding" });
+  await editor.getByLabel("Original source segment").selectOption({ label: "2. Add a contact form." });
+  await editor.getByLabel("I verified that this exact quote supports my finding.").check();
+  await editor.getByRole("button", { name: "Save finding" }).click();
+  const checklist = page.getByLabel("Builder checklist");
+  await expect(checklist).toContainText("Add a contact form. (Original request, user-selected quote)");
+  await expect(checklist).not.toContainText("online payments");
+  const timing = page.getByLabel("Open decisions").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Project timing" }) });
+  await timing.getByRole("button", { name: "Record client answer" }).click();
+  const answer = page.getByRole("form", { name: "Attest client answer" });
+  await answer.getByLabel("Client answer", { exact: true }).fill("Launch on 10 February");
+  await answer.getByLabel("I received this answer from the client.").check();
+  await answer.getByLabel("This answer settles the decision.").check();
+  await answer.getByLabel("Use the answer in place", { exact: false }).check();
+  await answer.getByRole("button", { name: "Save client answer" }).click();
+  await expect(timing).toHaveCount(0);
+  await expect(page.getByLabel("Draft brief")).toContainText("Launch on 10 February (Client answer, attested by user)");
+  await page.getByRole("button", { name: "Retry live review" }).click();
+  await expect(page.getByText("The live review did not finish. You can retry when ready. Your previous edits are still here.", { exact: true })).toBeVisible();
+  await expect(checklist).toContainText("Add a contact form.");
+  expect(liveCalls).toBe(1);
+  for (const [button, label] of [["Copy draft", "Draft brief"], ["Copy checklist", "Builder checklist"], ["Copy questions", "Questions to send"]]) {
+    await page.getByRole("button", { name: button }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-copied", (await page.getByLabel(label).textContent()) ?? "");
+  }
+  page.once("dialog", (dialog) => dialog.dismiss());
+  await page.getByRole("button", { name: "Clear workspace" }).click();
+  await expect(checklist).toContainText("Add a contact form.");
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Clear workspace" }).click();
+  await expect(input).toBeEmpty();
+  await expect(checklist).toHaveCount(0);
 });
