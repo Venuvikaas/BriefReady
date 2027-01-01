@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { candidateEnvelopeSchema } from "../domain/schema.ts";
+import { candidateEnvelopeSchema, decisionCategories, decisionKeySchema, evidenceRefSchema } from "../domain/schema.ts";
+import { HYBRID_PROMPT_VERSION } from "./prompt.ts";
 
 export const PROVIDER_MODEL = "openai/gpt-oss-120b";
 export const FREE_PREVIEW_MODEL = "openai/gpt-oss-20b";
@@ -10,6 +11,7 @@ export function configuredGroqModel(value?: string): GroqModel {
 }
 export const PROVIDER_BASE_URL = "https://api.groq.com/openai/v1";
 export const MAX_COMPLETION_TOKENS = 3_000;
+export const PREVIEW_COMPLETION_TOKENS = 3_600;
 export const LONG_REQUEST_COMPLETION_TOKENS = 2_000;
 export const PROVIDER_TIMEOUT_MS = 20_000;
 
@@ -59,6 +61,14 @@ outputSchema.properties!.witnesses = {
   type: "array", items: { type: "string" }, maxItems: 0,
 };
 requireProperties(outputSchema);
+
+const suggestionEnvelope = z.strictObject({
+  suggestions: z.array(evidenceRefSchema.extend({ key: decisionKeySchema })).max(10),
+  incomplete: z.boolean(),
+});
+const suggestionOutputSchema = z.toJSONSchema(suggestionEnvelope, { target: "draft-7", io: "input" });
+delete suggestionOutputSchema.$schema;
+requireProperties(suggestionOutputSchema);
 
 type ProviderFailureCode =
   | "PROVIDER_TIMEOUT" | "PROVIDER_UNAVAILABLE" | "PROVIDER_AUTH"
@@ -111,12 +121,26 @@ export type ProviderResult = {
 
 export async function extractCandidates(
   credential: string,
-  prompt: { instructions: string; input: string; sourceCodeUnits?: number },
+  prompt: { instructions: string; input: string; sourceCodeUnits?: number; version?: string },
   clientSignal?: AbortSignal,
   transport = fetch,
   model: GroqModel = PROVIDER_MODEL,
 ): Promise<ProviderResult> {
-  return requestStructuredReview(credential, prompt, { name: "briefready_extraction", schema: outputSchema }, clientSignal, transport, model);
+  const suggestions = prompt.version === HYBRID_PROMPT_VERSION;
+  const format = suggestions
+    ? { name: "briefready_suggestions", schema: suggestionOutputSchema }
+    : { name: "briefready_extraction", schema: outputSchema };
+  const result = await requestStructuredReview(credential, prompt, format, clientSignal, transport, model);
+  if (!suggestions) return result;
+
+  const parsed = suggestionEnvelope.safeParse(result.envelope);
+  if (!parsed.success) throw new ProviderFailure("MODEL_INVALID");
+  const candidates = parsed.data.suggestions.map(({ key, ...ref }) => ({
+    key, category: decisionCategories[key], refs: [ref], contextHint: { milestone: "unspecified" },
+    valueHint: { kind: "text", literal: ref.quote }, ownerHint: "unspecified",
+    modalityHint: "uncertain", uncertainty: "ambiguous",
+  }));
+  return { ...result, envelope: { candidates, witnesses: [], incomplete: parsed.data.incomplete } };
 }
 
 export async function requestStructuredReview(
@@ -129,6 +153,8 @@ export async function requestStructuredReview(
 ): Promise<ProviderResult> {
   const deadline = AbortSignal.timeout(PROVIDER_TIMEOUT_MS);
   const signal = clientSignal ? AbortSignal.any([clientSignal, deadline]) : deadline;
+  const longRequest = (prompt.sourceCodeUnits ?? 0) > 6_000;
+  const preview = model === FREE_PREVIEW_MODEL && !longRequest;
 
   let response: Response;
   let data: unknown;
@@ -148,8 +174,8 @@ export async function requestStructuredReview(
           { role: "system", content: prompt.instructions },
           { role: "user", content: prompt.input },
         ],
-        max_completion_tokens: (prompt.sourceCodeUnits ?? 0) > 6_000 ? LONG_REQUEST_COMPLETION_TOKENS : MAX_COMPLETION_TOKENS,
-        reasoning_effort: "low",
+        max_completion_tokens: longRequest ? LONG_REQUEST_COMPLETION_TOKENS : preview ? PREVIEW_COMPLETION_TOKENS : MAX_COMPLETION_TOKENS,
+        reasoning_effort: preview ? "medium" : "low",
         response_format: {
           type: "json_schema",
           json_schema: { ...format, strict: true },

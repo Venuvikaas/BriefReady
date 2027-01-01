@@ -6,7 +6,7 @@ import { reviewQuestions, reviewWitnesses } from "../domain/impact-review.ts";
 import { hasNonLatinPassage, resolveProfile } from "../domain/profiles.ts";
 import type { Review, ReviewResponse } from "../domain/review.ts";
 import { HYBRID_RULE_VERSION, type RequestedProfile } from "../domain/schema.ts";
-import { buildExtractionPrompt } from "./prompt.ts";
+import { buildHybridPrompt } from "./prompt.ts";
 import { extractCandidates, ProviderFailure, type GroqModel } from "./provider.ts";
 
 function basic(source: string, requested: RequestedProfile, reasonCode: string, message: string): ReviewResponse {
@@ -25,7 +25,7 @@ export async function reviewRequest(
   if (!options.credential) return basic(source, input.profile, "MODEL_DISABLED", "Automated review is unavailable in this environment.");
   const extractor = options.extract ?? extractCandidates;
   try {
-    const response = await extractor(options.credential, buildExtractionPrompt(source, input.profile), options.signal, undefined, options.model);
+    const response = await extractor(options.credential, buildHybridPrompt(source, input.profile), options.signal, undefined, options.model);
     const result = reconcileFindings(source, response.envelope);
     if (!result.usable) {
       return basic(source, input.profile, "MODEL_INVALID", "GroqCloud returned no usable analysis. Source rules were used instead.");

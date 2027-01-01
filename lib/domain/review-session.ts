@@ -3,7 +3,7 @@ import { deriveDecisions } from "./decisions";
 import { segmentSource, type Evidence } from "./evidence";
 import { reviewQuestions, reviewWitnesses } from "./impact-review";
 import { reviewSchema, type Decision, type Finding, type Review } from "./review";
-import type { DecisionKey, Profile } from "./schema";
+import { decisionCategories, type DecisionKey, type Profile } from "./schema";
 import { compareScope } from "./scope-delta";
 
 export type FindingFields = Pick<Finding, "key" | "context" | "category" | "modality" | "owner">;
@@ -31,15 +31,8 @@ type Action =
   | { type: "approve_delta"; id: string; document: { id: string; source: string }; expected: string[] }
   | { type: "answer"; finding: Finding };
 
-const categories: Record<DecisionKey, Finding["category"]> = {
-  goal: "goal", "scope.pages_or_screens": "deliverable", "scope.features": "feature",
-  deadline: "deadline", acceptance: "acceptance", "client.content": "content", "design.direction": "preference",
-  "feature.form_destination": "responsibility", "feature.auth_roles": "feature",
-  "constraints.platform": "constraint", "constraints.budget": "constraint",
-};
-
 export function fieldsForDecision(decision: Pick<Decision, "key" | "context">): FindingFields {
-  const category = categories[decision.key];
+  const category = decisionCategories[decision.key];
   const client = decision.key === "client.content";
   const builder = ["deliverable", "feature", "acceptance", "responsibility"].includes(category);
   return { key: decision.key, context: decision.context, category,

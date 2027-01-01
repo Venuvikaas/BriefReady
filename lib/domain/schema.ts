@@ -2,8 +2,8 @@ import { z } from "zod";
 
 export const MAX_SOURCE_LENGTH = 8_000;
 export const RELEASE_RULE_VERSION = "p1-2";
-export const HYBRID_RULE_VERSION = "hybrid-2.1";
-export const BASIC_RULE_VERSION = "basic-3.1";
+export const HYBRID_RULE_VERSION = "hybrid-2.3";
+export const BASIC_RULE_VERSION = "basic-3.2";
 
 export const sourceSchema = z.string()
   .refine((source) => source.length <= MAX_SOURCE_LENGTH, "Keep the request to 8,000 characters or fewer.")
@@ -60,6 +60,13 @@ export const candidateSchema = z.strictObject({
   modalityHint: z.enum(["required", "optional", "excluded", "uncertain", "stated"]),
   uncertainty: z.enum(["explicit", "ambiguous", "conditional", "conflicting"]),
 });
+
+export const decisionCategories: Record<z.infer<typeof decisionKeySchema>, z.infer<typeof categorySchema>> = {
+  goal: "goal", "scope.pages_or_screens": "deliverable", "scope.features": "feature",
+  deadline: "deadline", acceptance: "acceptance", "client.content": "content", "design.direction": "preference",
+  "feature.form_destination": "responsibility", "feature.auth_roles": "feature",
+  "constraints.platform": "constraint", "constraints.budget": "constraint",
+};
 
 export const MAX_CANDIDATES = 30;
 export const MAX_WITNESS_SEEDS = 6;

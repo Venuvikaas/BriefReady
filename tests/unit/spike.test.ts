@@ -1,7 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import { checkCandidateEnvelope } from "../../lib/domain/candidate-review";
 import { segmentSource } from "../../lib/domain/evidence";
-import { extractCandidates, PROVIDER_MODEL } from "../../lib/server/provider";
+import { reconcileFindings } from "../../lib/domain/hybrid-review";
+import { buildHybridPrompt } from "../../lib/server/prompt";
+import { extractCandidates, FREE_PREVIEW_MODEL, PROVIDER_MODEL } from "../../lib/server/provider";
 import type { Candidate } from "../../lib/domain/schema";
 
 function candidate(source: string, quote: string, overrides: Partial<Candidate> = {}): Candidate {
@@ -148,6 +150,22 @@ describe("candidate checks before promotion", () => {
 });
 
 describe("provider transport", () => {
+  it("uses the smaller hybrid suggestion schema without accepting the provider as a source of confirmed facts", async () => {
+    const source = "Add a calendar. A custom workflow could be useful.";
+    const quote = "A custom workflow could be useful.";
+    const response = { suggestions: [{ key: "scope.features", segmentId: "s2", quote, occurrenceIndex: null }], incomplete: false };
+    const transport: typeof fetch = async (_, init) => {
+      const body = JSON.parse(String(init?.body));
+      expect(body).toMatchObject({ model: FREE_PREVIEW_MODEL, reasoning_effort: "medium",
+        response_format: { json_schema: { name: "briefready_suggestions", strict: true } } });
+      return Response.json({ choices: [{ finish_reason: "stop", message: { content: JSON.stringify(response) } }] });
+    };
+    const result = await extractCandidates("fixture", buildHybridPrompt(source, "auto"), undefined, transport, FREE_PREVIEW_MODEL);
+    expect(reconcileFindings(source, result.envelope).findings).toMatchObject([
+      { status: "Confirmed", value: "Add a calendar.", provenance: { kind: "rule_source" } },
+      { status: "Unclear", value: quote, provenance: { kind: "machine_source" } },
+    ]);
+  });
   const prompt = { instructions: "Extract source facts.", input: "Fixture." };
 
   it("uses one bounded schema request and returns only extraction and usage", async () => {

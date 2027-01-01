@@ -19,6 +19,8 @@ const sentenceEnd = /[.!?]+["'”’)\]]*$/u;
 
 const features: [string, RegExp][] = [
   ["payments", /\b(?:online payments?|payments?|checkouts?|billing|card processing|ticket sales|transactional purchases?)\b/i],
+  ["cart", /\b(?:shopping carts?|shopping baskets?|basket view)\b/i],
+  ["subscriptions", /\b(?:subscriptions?|recurring memberships?)\b/i],
   ["sign-in", /\b(?:log[ -]?ins?|sign[ -]?in|authentication|SSO|(?:user |member |customer )?accounts?)\b/i],
   ["forms", /\b(?:(?:contact|enquiry|inquiry|signup|registration|request|application|feedback|booking|reservation) forms?|intake form)\b/i],
   ["booking", /\b(?:booking|reservation)s?\b/i],
@@ -31,7 +33,7 @@ const features: [string, RegExp][] = [
   ["export", /\b(?:CSV|exports?|downloads?|print(?:ing|able)?)\b/i],
   ["uploads", /\b(?:uploads?|file attachments?)\b/i],
   ["calendar", /\b(?:calendars?|timetables?)\b/i],
-  ["catalogue", /\b(?:catalogues?|catalogs?|listings? tables?|news feeds?)\b/i],
+  ["catalogue", /\b(?:catalogues?|catalogs?|listings?|news feeds?)\b/i],
   ["maps", /\bmaps?\b/i],
   ["testimonials", /\btestimonials?\b/i],
   ["content-editing", /\b(?:CMS|content management|editable content|content editing|edit (?:the )?(?:copy|content|pages?))\b/i],
@@ -44,6 +46,9 @@ const features: [string, RegExp][] = [
   ["comparison", /\b(?:side-by-side comparison|comparisons?|comparison view)\b/i],
   ["accessibility", /\b(?:keyboard navigation|screen reader support|large text mode)\b/i],
   ["video", /\b(?:video players?|videos?)\b/i],
+  ["chat", /\b(?:live chat|chat widgets?|direct messaging)\b/i],
+  ["offline", /\boffline (?:packs?|mode|access|downloads?)\b/i],
+  ["charts", /\b(?:charts?|graphs?|data plots?|heat ?maps?|(?:elevation|terrain) profiles?)\b/i],
 ];
 
 const contentSubjects: typeof features = [
@@ -60,7 +65,7 @@ export function scopeSubjects(value: string, key: Finding["key"] = "scope.featur
 
 // Split only where the continuation has its own subject, action or polarity.
 // A qualifier such as "if approved", a feature list and a wrapped quote stay with their clause.
-const continuation = /(?:;\s*|,\s+(?:(?:but|and|then)\s+)?|\s+(?:but|and|then)\s+|\r\n|[\r\n])(?=\s*(?:[-•]\s*)?(?:(?:we|i|you|they|the client|the builder|our team)\b|(?:please\s+)?(?:add|include|use|provide|write|prepare|supply|send|host|build|deliver|deploy|launch|go[ -]live|hand[ -]?(?:off|over)|remove|keep|skip|leave out|no|do not|without|draft|review|budget|deadline|acceptance|allow|let|enable|support|(?:an? )?optional)\b))|(?:;\s*|(?:,\s*|\s+)and\s+)(?=(?:if|once|when)\b[^.!?]{1,75}\b(?:add|include|consider|enable|we will|you can)\b)/gi;
+const continuation = /(?:;\s*|,\s+(?:(?:but|and|then)\s+)?|\s+(?:but|and|then)\s+|\r\n|[\r\n])(?=\s*(?:[-•]\s*)?(?:(?:we|i|you|they|the client|the builder|our team)\b|(?:please\s+)?(?:add|include|use|provide|write|prepare|supply|send|host|build|deliver(?:y|ed)?|deploy|launch|go[ -]live|hand[ -]?(?:off|over)|remove|keep|skip|leave out|no|do not|without|draft|review|budget|deadline|acceptance|allow|let|enable|support|(?:an? )?optional)\b))|(?:;\s*|(?:,\s*|\s+)and\s+)(?=(?:if|once|when)\b[^.!?]{1,75}\b(?:add|include|consider|enable|we will|you can)\b)/gi;
 
 const contentVerb = "supply|suppl(?:ies|ied)|send|sent|provide[ds]?|write|writ(?:es|ten)|prepare[ds]?|share[ds]?|deliver(?:s|ed)?|upload(?:s|ed)?|create[ds]?|draft(?:s|ed)?";
 const namedOwner = "we|i|us|our team|client|you|builder|developer|designer";
@@ -81,13 +86,13 @@ const audience = "(?:visitors?|guests?|customers?|users?|members?|staff|(?:team 
 const userAction = "(?:view|see|submit|find|choose|select|flag|claim|reserve|request|book|swap|track|cancel|update|compare|record|register|download|export|read|sort|edit|save|complete|print|generate|filter|check)";
 const capability = new RegExp("^(?:(?:please\\s+)?(?:let|allow|enable)\\s+" + audience + "\\s+(?:to\\s+)?|" + audience
   + "\\s+(?:must(?: not)?|need to)\\s+(?:be able to\\s+)?)(?<action>" + userAction + ")\\s+(?<object>\\S.+)", "i");
-const scopeDirective = /^(?:(?:please|must|also|just|only|maybe|perhaps|optionally)\s+)*(?:add|include|allow|enable|support|implement|build|create|use|provide|keep|remove|exclude|skip|omit|disable|leave out|no|without|must have|do not (?:add|include|allow|build|use)|don['’]t (?:add|include|allow|build|use)|(?:we|i)(?:['’]d| would)?\s+(?:need|want|like)|(?:there is|there should be) no)\b|^(?:required|optional|excluded|out of scope|must have)\s*:|^(?:the )?(?:site|website|(?:web )?app|dashboard|system|tool|portal)\s+(?:must|needs? to)\s+(?:have|include|support|offer|allow|provide)\b/i;
+const scopeDirective = /^(?:(?:please|must|also|just|only|maybe|perhaps|optionally)\s+)*(?:add|include|allow|enable|support|implement|build|create|use|provide|show|display|offer|embed|keep|remove|exclude|skip|omit|disable|leave out|no|without|must have|do not (?:add|include|allow|build|use)|don['’]t (?:add|include|allow|build|use)|(?:we|i)(?:['’]d| would)?\s+(?:need|want|like)|(?:there is|there should be) no)\b|^(?:required|optional|excluded|out of scope|must have)\s*:|^(?:the )?(?:site|website|(?:web )?app|dashboard|system|tool|portal)\s+(?:must|needs? to)\s+(?:have|include|support|offer|allow|provide)\b/i;
 const capabilityInPurpose = /\b(?:so (?:[\w-]+\s+){1,5}can |for [\w -]{1,45} to )(?:place (?:online )?orders online|place online orders|book (?:visits|tours|slots|appointments|sessions) online|request a reservation online)\b/i;
 const designAsset = /\b(?:font|typeface|background|headings?|colou?rs?|typography|palette)\b/i;
 const colourOrType = /\b(?:black|white|red|green|navy|blue|indigo|cream|charcoal|teal|orange|purple|violet|maroon|burgundy|grey|gray|amber|salmon|olive|beige|brown|yellow|coral|pink|gold|serif|sans(?:[ -]serif)?)\b/i;
 const namedSurface = /^(?:please\s+)?(?:add|include|create|build|provide|keep|exclude|remove|skip|no)\s+(?:the\s+|an?\s+)?(?<name>(?:(?!(?:to|for|on|in|by|with|that|and|or)\b)[\w/-]+\s+){1,5})(?<kind>page|screen)\b/i;
 const delegatePlatform = /\b(?:your (?:choice|discretion)|up to you|(?:you|(?:the )?(?:vendor|builder|developer)) (?:can|may) choose|(?:let|allow) (?:the )?(?:vendor|builder|developer) (?:to )?choose)\b/i;
-const timingFlexibility = /\b(?:timing|launch date|delivery date) (?:can be|is) (?:flexible|left open)|\bno (?:hard|fixed) (?:launch|delivery|due) date\b|\bany (?:launch |delivery |review |draft )?date (?:is fine|works|will work)\b/i;
+const timingFlexibility = /\b(?:timing|(?:launch |delivery |review |draft |project )?date) (?:can be|is) (?:flexible|left open)|\bno (?:hard|fixed) (?:launch|delivery|due) date\b|\bany (?:launch |delivery |review |draft )?date (?:is fine|works|will work)\b/i;
 
 function assetIsObject(prefix: string) {
   return assetQualifierWords.test(prefix) && !assetOtherObject.test(prefix);
@@ -180,14 +185,14 @@ function recognized(evidence: Evidence): Claim[] {
         ? "An observable acceptance condition is still needed." : undefined });
     return rows;
   }
-  if (/^(?:please\s+)?(?:send|route|forward|email|deliver)\b.{0,35}\b(?:submissions?|enquiries|inquiries|responses|requests)\b.{0,55}\b(?:to|into)\s+\S/i.test(text)
+  if (/^(?:please\s+)?(?:send|route|forward|email|deliver)\b.{0,35}\b(?:submissions?|enquiries|inquiries|registrations?|responses|requests)\b.{0,55}\b(?:to|into)\s+\S/i.test(text)
     || /\b(?:forms?|submissions?)\b.{0,45}\b(?:send|go|route|deliver|forward)\w*\s+(?:to|into)\s+\S/i.test(text)) {
     add(scopeFields("feature.form_destination", "constraint"));
     if (!/^(?:please\s+)?(?:add|include|build|create)/i.test(text)) return rows;
   }
 
   if (/\b(?:can|may|are allowed to) (?:edit|manage|approve|view|read|update|change|publish|delete)\b|\bread[ -]only(?: access)?\b/i.test(text)
-    && /\b(?:admins?|staff|managers?|editors?|operators?|viewers?|leads?|users?|guests?|members?|teachers?|ushers?|everyone|contractors?|coordinators?)\b/i.test(text)
+    && /\b(?:admins?|staff|managers?|editors?|operators?|viewers?|leads?|users?|guests?|members?|teachers?|ushers?|everyone|contractors?|coordinators?|visitors?|librarians?|moderators?|organisers?|organizers?)\b/i.test(text)
     && !/\b(?:so|for)\b.{0,35}\b(?:can|may)\b/i.test(text)) {
     add(scopeFields("feature.auth_roles", "constraint"));
     return rows;
@@ -210,12 +215,12 @@ function recognized(evidence: Evidence): Claim[] {
     return rows;
   }
 
-  const deadlineNamed = /\b(?:due|deadline|launch|draft|review|deliver(?:y)?|go[ -]live|hand[ -]?(?:off|over)|finish by|publish (?:the (?:web)?site )?by|ready by|ship by)\b/i.test(text);
+  const deadlineNamed = /\b(?:due|deadline|launch|draft|review|deliver(?:y|ed)?|go[ -]live|hand[ -]?(?:off|over)|finish by|publish (?:the (?:web)?site )?by|ready by|ship by)\b/i.test(text);
   const relative = /\b(?:asap|soon|quickly|urgent|today|tomorrow|tbd|next (?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|around|approximately|early[- ]|mid[- ]|late[- ])\b/i.test(text);
   if ((deadlineNamed && !/^(?:use|add|include|remove|build)\b/i.test(text)) || relative || timingFlexibility.test(text)) {
     const dates = explicitDates(text);
     const named = ([
-      ["draft", /\bdraft\b/i], ["review", /\breview\b/i], ["launch", /\b(?:launch|go[ -]live|publish the (?:web)?site)\b/i], ["delivery", /\b(?:deliver(?:y)?|hand[ -]?(?:off|over))\b/i],
+      ["draft", /\bdraft\b/i], ["review", /\breview\b/i], ["launch", /\b(?:launch|go[ -]live|publish the (?:web)?site)\b/i], ["delivery", /\b(?:deliver(?:y|ed)?|hand[ -]?(?:off|over))\b/i],
     ] as const).filter(([, pattern]) => pattern.test(text));
     const milestone = named.length === 1 ? named[0][0] : "unspecified";
     const flexible = flexibleTiming.test(text) || timingFlexibility.test(text);
@@ -241,7 +246,7 @@ function recognized(evidence: Evidence): Claim[] {
     return rows;
   }
 
-  const designSubject = /\b(?:design|style|looks?|layout|palette|typography|fonts?|colou?rs?|background|visuals?|headings?|reference|mock[ -]?up|serif)\b/i;
+  const designSubject = /\b(?:design|style|looks?|layout|palette|typography|fonts?|colou?rs?|background|visuals?|headings?|reference|mock[ -]?up|serif|brand guide)\b/i;
   if (designSubject.test(text) || (project.test(text) && /\b(?:modern|sleek|minimal|clean)\b/i.test(text))) {
     const designDelegated = /\b(?:your choice|your discretion|choose the|up to you)\b/i.test(text);
     const explicitReference = /^(?:please\s+)?(?:use|follow|match|apply|reuse)\b.{0,65}\b(?:attached|existing|supplied|provided|current|our)\b.{0,35}\b(?:reference|mock[ -]?up|style guide|brand guide|palette|stylesheet)\b/i.test(text);

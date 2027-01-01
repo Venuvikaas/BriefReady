@@ -6,8 +6,8 @@ import { z } from "zod";
 import { createBasicReview } from "../lib/domain/basic-review.ts";
 import { reviewResponseSchema, type Finding } from "../lib/domain/review.ts";
 import { BASIC_RULE_VERSION, candidateSchema, HYBRID_RULE_VERSION, reviewRequestSchema } from "../lib/domain/schema.ts";
-import { EXTRACTION_PROMPT_VERSION } from "../lib/server/prompt.ts";
-import { extractCandidates, FREE_PREVIEW_MODEL, MAX_COMPLETION_TOKENS, PROVIDER_TIMEOUT_MS, type ProviderResult } from "../lib/server/provider.ts";
+import { HYBRID_PROMPT_VERSION } from "../lib/server/prompt.ts";
+import { extractCandidates, FREE_PREVIEW_MODEL, PREVIEW_COMPLETION_TOKENS, PROVIDER_TIMEOUT_MS, type ProviderResult } from "../lib/server/provider.ts";
 import { createReviewHandler } from "../lib/server/review-route.ts";
 
 const factSchema = z.strictObject({
@@ -152,7 +152,7 @@ for (const [index, fixture] of cases.entries()) {
     await appendFile(prefix + ".jsonl", JSON.stringify(row) + "\n");
     stopped = ["PROVIDER_AUTH", "PROVIDER_RATE_LIMIT", "PROVIDER_CREDIT"].includes(load.reason ?? "");
     // Leave a full token window when there is insufficient budget for the next request.
-    nextPace = (load.remainingTokens ?? Infinity) < 3_500 ? 60_000 : pace;
+    nextPace = (load.remainingTokens ?? Infinity) < 4_400 ? 60_000 : pace;
     if (!stopped && index + 1 < cases.length) await delay(nextPace);
   }
 }
@@ -172,8 +172,9 @@ const strictGate = hybrid === null ? null : modelCalls === cases.length && !stop
   && hybrid.recovered * 10 >= hybrid.gold * 9 && hybrid.unsupported === 0 && hybrid.exact === hybrid.confirmed;
 const summary = {
   splitHash, candidateHash: codeHash.digest("hex"), cases: cases.length,
-  model, prompt: EXTRACTION_PROMPT_VERSION, localRules: BASIC_RULE_VERSION, hybridRules: HYBRID_RULE_VERSION,
-  deadlineMs: PROVIDER_TIMEOUT_MS, completionCap: MAX_COMPLETION_TOKENS, provenance: "AI-authored synthetic fixtures and exact-label scoring",
+  model, prompt: HYBRID_PROMPT_VERSION, localRules: BASIC_RULE_VERSION, hybridRules: HYBRID_RULE_VERSION,
+  deadlineMs: PROVIDER_TIMEOUT_MS, completionCap: PREVIEW_COMPLETION_TOKENS, reasoningEffort: "medium",
+  provenance: "AI-authored synthetic fixtures and exact-label scoring",
   strictGate, modelCalls, local, hybrid, outcomes, tokens, allAttemptMs: percentiles(attemptMs), fullMs: percentiles(fullMs),
 };
 await writeFile(prefix + ".json", JSON.stringify({ summary, cases: rows }, null, 2) + "\n");
