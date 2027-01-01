@@ -1,5 +1,7 @@
 # Hackathon fix evaluation
 
+Later candidates and frozen splits are in the [hybrid quality gate record](hybrid-quality-gate.md).
+
 ## Fresh synthetic holdout
 
 Twelve English website and simple web app requests, with 61 explicit facts, were authored after the initial extraction and impact rules were fixed. The fixture hash is `bc5aaff8cb2eaff33644d772d98e09bd5d2ee98f49fc48b0e682be54d980804f`. The source extractor and merge file hashes before fixture creation began were `524dd4df` and `feba909c`. The fixtures and initial scoring labels were AI-authored. There was no independent human adjudication.

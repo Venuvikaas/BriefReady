@@ -4,15 +4,21 @@
 
 - [Public reviewer demo](https://briefready-reviewer.vercel.app/)
 - [Source repository](https://github.com/Venuvikaas/BriefReady)
-- [Evaluation methods and results](hackathon-evaluation.md)
-- [Protected experimental live Preview](https://briefready-mp2pa21xe-venuvikaas.vercel.app/)
+- [Hybrid quality gate and results](hybrid-quality-gate.md)
+- [Protected experimental live Preview](https://briefready-f0aw1r2b9-venuvikaas.vercel.app/)
 - [Protected Production](https://briefready-rho-eight.vercel.app/)
 
 The reviewer demo opens without a Vercel account. It runs Basic Review in the browser and disables the model endpoint. The existing Vercel project requires sign-in. Its experimental live Preview limits `POST /api/review` to five requests per minute per IP, with an 8,000 UTF-16 code-unit text limit and a 20-second provider deadline. Live sends the original request to GroqCloud. Edits and follow-up comparisons stay in memory.
 
-The hybrid method recovered 51 of 61 explicit facts on the fresh synthetic set. The 90% recall goal remains open, so reviewer access uses Basic Review. In experimental live, source rules control automated confirmations and AI suggestions remain open for clarification.
+The protected hybrid Preview uses the free GPT-OSS 20B model. It recovered 157 of 168 explicit facts with zero unsupported confirmations on a 30-case synthetic holdout. Source rules control automated confirmations and AI suggestions remain open for clarification.
 
-## Release verification
+## Hybrid Preview verification
+
+Preview deployment `dpl_JaGTuuozgaLPH2pj1nKqfkn5isc3` reached Ready at source revision `d54fe56f57bd86219d92d8d05ce10ea873a71417`, which contains the evaluated candidate `dbd85d1fa4dfede45ac4f35a9e6613b2ee1a201c`. Signed-out page and model requests returned HTTP 302 and 401. Vercel Authentication covers all deployments in the live project. The public Basic Review URL returned HTTP 200.
+
+The production build completed a separate synthetic request with the hosted 20B model on loopback. It returned four source-backed confirmations and one open model suggestion with a no-store response. Lint, typechecking, 85 unit and integration tests, the production build, and 16 browser tests passed. The model attempts used Groq's free quota and the Vercel team uses Hobby. [Validation record](hybrid-quality-gate.md)
+
+## Hackathon reviewer release verification
 
 The reviewer Production deployment `dpl_5vHWfa85PZxzy3m1ogaZDRk5iFkK` and authenticated Preview `dpl_99AmLgpZNrmzotAu5EyN1UyVWGAf` both reached Ready from revision `4b506103fc0d25c9d221924bb42c5dabe37cef99`. The original Production deployment retained its sign-in requirement.
 

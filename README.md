@@ -15,7 +15,7 @@ npm run dev
 
 Set `BRIEFREADY_PUBLIC_DEMO=1` in `.env.local` and restart the server to enable Basic Review. Open the [local workspace](http://localhost:3000), paste a request or load a synthetic example, and choose **Basic Review**.
 
-For experimental live review, copy `.env.example` to `.env.local`, set `BRIEFREADY_PUBLIC_DEMO=0` and `BRIEFREADY_LIVE=1`, and add a server-only `GROQ_API_KEY`. Restart the server. Live review sends the submitted request to Groq. Edits, client replies and Basic Review stay in browser memory.
+For experimental live review, copy `.env.example` to `.env.local`, set `BRIEFREADY_PUBLIC_DEMO=0` and `BRIEFREADY_LIVE=1`, and add a server-only `GROQ_API_KEY`. Set `BRIEFREADY_GROQ_MODEL=openai/gpt-oss-20b` to use the free Preview model. Restart the server. Live review sends the submitted request to Groq. Edits, client replies and Basic Review stay in browser memory.
 
 The app supports English website and simple web app requests up to 8,000 UTF-16 code units. Refreshing clears the workspace.
 
@@ -48,13 +48,24 @@ Playwright uses the production build. On Windows with Microsoft Edge installed, 
 
 ## Reproduce the evaluation
 
+Run the current validation split locally and through the live handler.
+
+```sh
+node evaluation/hybrid-gate.ts --fixtures evaluation/hybrid-gate-validation.json
+node --env-file-if-exists=.env.local evaluation/hybrid-gate.ts --fixtures evaluation/hybrid-gate-validation.json --live
+```
+
+The live run uses the existing free Groq credential and makes one bounded call per case. The frozen 30-case run recovered 157 of 168 facts with 0 unsupported confirmations. [Hybrid evaluation results, rubric, and revision history](docs/hybrid-quality-gate.md)
+
+### Hackathon comparison
+
 ```sh
 node evaluation/hackathon.ts
 node --env-file-if-exists=.env.local evaluation/hackathon.ts --paired
 node evaluation/hackathon.ts --artifact evaluation/results/hackathon-RUN.json
 ```
 
-The first command exercises the source rules on 12 synthetic requests. The second compares the prior candidate and hybrid against the same Groq response for each case, at one request per case. The third replays a saved run without calling Groq. The hybrid recovered 51 of 61 explicit facts. The 90% recall target remains open. [Scores, methods and limitations](docs/hackathon-evaluation.md)
+The first command exercises the source rules on 12 synthetic requests. The second compares the prior candidate and hybrid against the same Groq response for each case, at one request per case. The third replays a saved run without calling Groq. The original hybrid recovered 51 of 61 explicit facts, which was below the 90% recall target. [Scores, methods and limitations](docs/hackathon-evaluation.md)
 
 ### Historical benchmark
 
