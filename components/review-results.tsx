@@ -39,7 +39,7 @@ function CopyOutput({ label, button, copyLabel, value, fallback }: { label: stri
         <button type="button" className="action" disabled={!value} onClick={copy}>{button}</button>
       </div>
       <pre ref={output} tabIndex={0} aria-label={label} className="mt-2 rounded-lg bg-canvas p-3 font-sans text-sm whitespace-pre-wrap wrap-anywhere">{value || fallback}</pre>
-      <p role="status" className="text-sm text-muted" hidden={!status}>{status}</p>
+      <p role="status" className="min-h-5 text-sm text-muted">{status}</p>
     </section>
   );
 }
@@ -69,8 +69,8 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
   session: ReviewSession;
   dispatch: Dispatch<Parameters<typeof reduceSession>[1]>;
   getSelection: () => Evidence | null;
-  showEvidence: (span: Evidence) => void;
-  retry: () => void;
+  showEvidence: (span: Evidence, origin: HTMLButtonElement) => void;
+  retry?: () => void;
   clear: () => void;
 }) {
   const review = projectReview(session);
@@ -95,7 +95,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
             onChange={(event) => dispatch({ type: "profile", profile: profileSchema.parse(event.currentTarget.value) })}>
             {profileSchema.options.map((profile) => <option key={profile} value={profile}>{profiles[profile]}</option>)}
           </select></label>
-          {review.mode === "basic" && <button type="button" className="action" onClick={retry}>Retry live review</button>}
+          {review.mode === "basic" && retry && <button type="button" className="action" onClick={retry}>Retry live review</button>}
           <button type="button" className="action" onClick={clear}>Clear workspace</button>
         </div>
       </div>
@@ -128,7 +128,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
                     <p className="mt-1 text-xs text-muted">{finding.reason}</p>
                     {(finding.provenance.kind === "machine_source" || finding.provenance.kind === "user_source") && (
                       <ul className="mt-2 space-y-1">{finding.provenance.spans.map((span, index) => <li key={`${span.start}-${span.end}-${index}`}>
-                        <button type="button" className="text-left text-sm text-green underline" onClick={() => showEvidence(span)}>
+                        <button type="button" className="text-left text-sm text-green underline" onClick={(event) => showEvidence(span, event.currentTarget)}>
                           {index === 0 ? "Highlight source" : `Highlight context ${index}`}
                         </button>
                       </li>)}</ul>
@@ -191,7 +191,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
             <li><strong>Possibility B</strong> · {witness.possibilityB}</li>
           </ul>
           <p className="mt-2">{witness.consequence}</p>
-          <button type="button" className="mt-2 text-green underline" onClick={() => showEvidence(witness.context)}>Highlight context</button>
+          <button type="button" className="mt-2 text-green underline" onClick={(event) => showEvidence(witness.context, event.currentTarget)}>Highlight context</button>
         </details>)}
       </section>}
       <section className="mt-6 border-t border-line pt-4" aria-label="Edit clarification questions">

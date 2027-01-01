@@ -1,4 +1,4 @@
-# Development evaluation rubric
+# BriefReady evaluation rubric
 
 The 10 synthetic development cases are available for prompt and guard development. The three stress cases stay outside ordinary English aggregate metrics. Reserve 30 separate, independently authored or reviewed holdout cases where feasible. Keep their sources and labels out of tuning until the candidate, baseline, provider configuration and split are frozen.
 
@@ -17,3 +17,11 @@ M0 requires at least 9 of 10 valid envelopes, at least 80% explicit-fact recall 
 For later usability research, request consent before observing comparable manual and assisted tasks. Explain what is collected, avoid confidential requests, permit withdrawal, and record anonymised task time, completion, correctness and observed confusion. Recruitment and review are pending.
 
 The M0 runner writes raw candidate envelopes and structural citation checks for synthetic cases. It records development and maximum-length stress results separately. A covering citation with matching key, modality and owner is a diagnostic proxy. Review each confirmation and gold match for meaning before entering semantic recall and unsupported-confirmation counts.
+
+## Holdout score sheet
+
+Generate the review sheet with `node evaluation/score.ts --candidate PATH --baseline PATH`. Each case shows the raw synthetic request, explicit gold labels with indexes, critical decision IDs, eligible witness IDs and both outputs in stable order. The file omits method labels. Exact spans and output shape can still reveal which method generated an item. Keep the evaluation split and outputs frozen during review.
+
+Record one review entry for each output. Use `recoveredLabels` for gold indexes recovered with correct meaning, ownership and modality. Use `unsupportedConfirmations` for output fact IDs whose meaning is unsupported or contradicted by the original. Count a critical key in `coveredCritical` only if the actual question wording asks for that decision or milestone. In `validWitnesses`, include only eligible decision IDs whose pairs fit the known source and differ in a useful way. Record ambiguities and draft-only issues in `notes`.
+
+The annotation JSON has `reviewer`, `provenance`, and `cases`. Each entry contains `reviewId`, `recoveredLabels`, `unsupportedConfirmations`, `coveredCritical`, `validWitnesses`, and `notes`. Set provenance to `independent_human`, `project_human`, or `ai_assisted_exploratory` according to the actual review. Add `--annotations PATH` to aggregate adjudicated entries. The command reports incomplete annotations. Treat unavailable methods as misses in denominator totals. Baseline exact citation and witness support are inapplicable by design.

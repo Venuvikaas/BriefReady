@@ -11,7 +11,8 @@ import { ReviewResults } from "./review-results";
 
 const example = "We need a website for our community bakery so people can ask about custom cakes. Please include a contact form. No online payments. A gallery would be nice. We’ll supply the logo. Can it go live ASAP?";
 
-export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean }) {
+export function RequestWorkspace({ liveReview = false, basicReview = false }: { liveReview?: boolean; basicReview?: boolean }) {
+  const canReview = liveReview || basicReview;
   const [source, setSource] = useState("");
   const [preview, setPreview] = useState<string | null>(null);
   const [highlight, setHighlight] = useState<Evidence | null>(null);
@@ -25,6 +26,7 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const previewRef = useRef<HTMLPreElement>(null);
   const highlightRef = useRef<HTMLElement>(null);
+  const highlightOrigin = useRef<HTMLButtonElement | null>(null);
   const pendingCaret = useRef<number | null>(null);
   const copyAttempt = useRef(0);
   const attempt = useRef(0);
@@ -102,11 +104,21 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
     copyAttempt.current++;
     setPreview(raw);
     setHighlight(null);
+    highlightOrigin.current = null;
     setClipboardStatus("");
   }
 
-  function showEvidence(span: Evidence) {
-    if (preview?.slice(span.start, span.end) === span.quote) setHighlight({ ...span });
+  function showEvidence(span: Evidence, origin: HTMLButtonElement) {
+    if (preview?.slice(span.start, span.end) !== span.quote) return;
+    highlightOrigin.current = origin;
+    setHighlight({ ...span });
+  }
+
+  function returnToFinding() {
+    const origin = highlightOrigin.current;
+    if (!origin?.isConnected) return;
+    origin.focus({ preventScroll: true });
+    origin.scrollIntoView({ block: "center" });
   }
 
   function install(next: Review, explicitBasic = false) {
@@ -199,7 +211,7 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (liveReview) void reviewSource(false);
+    if (canReview) void reviewSource(!liveReview);
     else {
       const raw = acceptSource();
       if (raw !== null) showSource(raw);
@@ -254,7 +266,7 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
           <span id="request-hint">{liveReview ? "Use synthetic or anonymized text." : "Requests stay in this tab."}</span>
           <span aria-label="Request length" className="tabular-nums">{source.length.toLocaleString("en")} / 8,000</span>
         </div>
-        {liveReview && (
+        {canReview && (
           <>
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <label className="text-sm font-medium" htmlFor="request-profile">Project type</label>
@@ -267,16 +279,16 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
                 <option value="simple_app">Simple web app</option>
               </select>
             </div>
-            <p className="mt-3 text-xs leading-relaxed text-muted">
+            {liveReview && <p className="mt-3 text-xs leading-relaxed text-muted">
               Live Review sends your request to GroqCloud. Its inference policy limits retention to exceptions such as reliability and abuse investigation.
               Basic Review stays in this tab. <a className="underline" href="https://console.groq.com/docs/your-data">GroqCloud data handling</a>
-            </p>
+            </p>}
           </>
         )}
         {error && <p id="request-error" role="alert" className="mt-3 text-sm font-medium text-red-800">{error}</p>}
         {notice && <p role="status" className="mt-3 text-sm text-muted">{notice}</p>}
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="submit" className="action action-primary" disabled={loading}>{liveReview ? "Review request" : "Preview source"}</button>
+          <button type="submit" className="action action-primary" disabled={loading}>{liveReview ? "Review request" : basicReview ? "Basic Review" : "Preview source"}</button>
           {liveReview && <button type="button" className="action" onClick={() => void reviewSource(true)}>Basic Review</button>}
           {loading && <button type="button" className="action" onClick={cancelReview}>Cancel review</button>}
         </div>
@@ -285,7 +297,10 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
       <section className="workspace-panel" aria-labelledby="source-title">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 id="source-title" className="text-lg font-semibold">Source preview</h2>
-          <button type="button" className="action" disabled={preview === null} onClick={copySource}>Copy source</button>
+          <div className="flex flex-wrap gap-2">
+            {highlight && <button type="button" className="action" onClick={returnToFinding}>Back to finding</button>}
+            <button type="button" className="action" disabled={preview === null} onClick={copySource}>Copy source</button>
+          </div>
         </div>
         {preview === null ? (
           <div className="mt-4 grid min-h-60 place-items-center rounded-xl border border-dashed border-line p-5 text-center text-sm text-muted">
@@ -302,7 +317,7 @@ export function RequestWorkspace({ liveReview = false }: { liveReview?: boolean 
         </p>
       </section>
       {session && <ReviewResults key={session.original.id} session={session} dispatch={dispatch} getSelection={selectedEvidence}
-        showEvidence={showEvidence} retry={() => { if (!loading) void reviewSource(false, true); }} clear={clearWorkspace} />}
+        showEvidence={showEvidence} retry={liveReview ? () => { if (!loading) void reviewSource(false, true); } : undefined} clear={clearWorkspace} />}
     </div>
   );
 }

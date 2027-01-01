@@ -1,4 +1,4 @@
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { decisionKeys, decisionLabel } from "@/lib/domain/decisions";
 import { resolveEvidence, segmentSource, type Evidence } from "@/lib/domain/evidence";
 import type { Decision, Finding } from "@/lib/domain/review";
@@ -15,6 +15,7 @@ export function FindingEditor({ source, finding, getSelection, save, cancel }: {
   cancel: () => void;
 }) {
   const id = useId();
+  const heading = useRef<HTMLHeadingElement>(null);
   const [fields, setFields] = useState(() => finding ?? fieldsForDecision({ key: "scope.features", context: { milestone: "unspecified" } }));
   const [note, setNote] = useState(finding?.value ?? "");
   const [segment, setSegment] = useState("");
@@ -24,6 +25,7 @@ export function FindingEditor({ source, finding, getSelection, save, cancel }: {
   const [pointerSpan, setPointerSpan] = useState<Evidence | null>(null);
   const [error, setError] = useState("");
   const segments = useMemo(() => segmentSource(source).filter(({ text }) => text.trim()), [source]);
+  useEffect(() => { heading.current?.focus(); }, []);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -54,7 +56,7 @@ export function FindingEditor({ source, finding, getSelection, save, cancel }: {
 
   return (
     <form className="space-y-3 rounded-lg border border-line bg-canvas/50 p-4" aria-label={finding ? "Edit finding" : "New finding"} onSubmit={submit}>
-      <h3 className="font-semibold">{finding ? "Edit finding" : "Add a finding"}</h3>
+      <h3 ref={heading} tabIndex={-1} className="font-semibold">{finding ? "Edit finding" : "Add a finding"}</h3>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
         <label className="text-sm">Decision
           <select className={control} value={fields.key} onChange={(event) => {

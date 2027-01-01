@@ -51,9 +51,12 @@ test("shows a source-backed draft and copies the visible text", async ({ page })
   expect(await page.locator("html").getAttribute("data-copied")).toBe(await draft.textContent());
   await expect(page.getByLabel("Ambiguity witnesses")).toContainText("Possibility A");
   await expect(page.getByLabel("Builder checklist")).not.toContainText("Possibility A");
-  await page.getByRole("button", { name: "Highlight source", exact: true }).click();
+  const citation = page.getByRole("button", { name: "Highlight source", exact: true });
+  await citation.click();
   await expect(page.getByLabel("Original request").locator("mark")).toHaveText(source);
   expect(await page.getByLabel("Original request").textContent()).toBe(source);
+  await page.getByRole("button", { name: "Back to finding" }).press("Enter");
+  await expect(citation).toBeFocused();
 });
 
 test("falls back locally and preserves the exact current source on a network failure", async ({ page }) => {
@@ -134,4 +137,36 @@ test("edits a Basic Review, attests an answer and copies all three derived outpu
   await page.getByRole("button", { name: "Clear workspace" }).click();
   await expect(input).toBeEmpty();
   await expect(checklist).toHaveCount(0);
+});
+
+test("walks through mobile keyboard review and clipboard denial", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 760 });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: async () => { throw new Error("Permission denied"); } } });
+  });
+  const networkRequests: string[] = [];
+  page.on("request", (request) => { if (request.url().endsWith("/api/review")) networkRequests.push(request.method()); });
+  await page.goto("/");
+  const input = page.getByLabel("Client request");
+  await input.fill("Make a website so runners can find a track. Add a route map. No signup. Publish ASAP.");
+  const reviewStart = Date.now();
+  await page.getByRole("button", { name: "Basic Review", exact: true }).press("Enter");
+  await expect(page.getByRole("heading", { name: "Basic Review" })).toBeVisible();
+  const reviewMs = Date.now() - reviewStart;
+  await page.getByRole("button", { name: "Add finding" }).press("Enter");
+  const editor = page.getByRole("form", { name: "New finding" });
+  await editor.getByLabel("Original source segment").selectOption({ label: "2. Add a route map." });
+  await editor.getByLabel("I verified that this exact quote supports my finding.").check();
+  const editStart = Date.now();
+  await editor.getByRole("button", { name: "Save finding" }).press("Enter");
+  const checklist = page.getByLabel("Builder checklist");
+  await expect(checklist).toContainText("Add a route map.");
+  const editMs = Date.now() - editStart;
+  await page.getByRole("button", { name: "Copy checklist" }).press("Enter");
+  await expect(page.getByText("Clipboard unavailable. Copy the selected checklist manually.", { exact: true })).toBeVisible();
+  await expect(checklist).toBeFocused();
+  expect(await page.evaluate(() => window.getSelection()?.toString())).toBe(await checklist.textContent());
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  expect(networkRequests).toEqual([]);
+  console.log(`Structured local self-test, 360px: Basic Review DOM ${reviewMs} ms, finding update DOM ${editMs} ms, 0 model endpoint requests.`);
 });
