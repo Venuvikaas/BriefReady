@@ -3,11 +3,13 @@
 ## Project and access
 
 - [Source repository](https://github.com/Venuvikaas/BriefReady)
-- [Protected live Preview](https://briefready-nyjrh8kyv-venuvikaas.vercel.app/)
+- [Protected live Preview](https://briefready-lxojk2e0p-venuvikaas.vercel.app/)
 - [Protected Production](https://briefready-rho-eight.vercel.app/)
 - [Test and evaluation record](test-report.md)
 
 The live Preview requires Vercel project access. Without hosted access, run the editing workspace locally and choose Basic Review. Use Node.js 24, run `npm ci`, copy `.env.example` to `.env.local`, set `BRIEFREADY_BASIC=1`, keep `BRIEFREADY_LIVE=0` and leave `GROQ_API_KEY` empty, then run `npm run dev`. The review stays in the browser.
+
+An offline Windows reviewer ZIP built from `aae556d45a2b4f805f77203a5645b72ceb60044e` is available with the submission materials. With Node.js 24 installed, extract it and run `Start-BriefReady.cmd`, then open `http://127.0.0.1:3030`. The packaged server listens on loopback. I verified an extracted copy with external browser requests blocked and Basic Review fully editable.
 
 ## Three-minute walkthrough
 

@@ -276,11 +276,30 @@ function contextualConflict(row: CheckedCandidate, segments: Segment[]) {
   return false;
 }
 
-export function checkCandidateEnvelope(source: string, input: unknown, version: "p0" | "p1" = "p1") {
+const vagueDesign = /\b(?:modern|simple|clean|minimal|professional|attractive|sleek|fresh|elegant)\b/i;
+const specificDesign = /\b(?:font|palette|colour|color|typography|reference|style guide|background|heading|mock[- ]?up)\b/i;
+const productPurpose = /\b(?:website|landing page|web app|dashboard|internal tool|application)\b[^.!?]*\b(?:so|for|to)\b/i;
+
+function releaseCheck(row: CheckedCandidate): CheckedCandidate {
+  if (row.status !== "Confirmed") return row;
+  if (row.key === "design.direction" && vagueDesign.test(row.value) && !specificDesign.test(row.value)) {
+    return { ...row, status: "Unclear", typedValue: undefined, reason: "The source gives a general style preference without a specific design direction." };
+  }
+  if (row.key === "scope.features" && row.modality === "required" && productPurpose.test(row.value)
+    && !/\b(?:include|add|support|allow|provide)\b/i.test(row.value)) {
+    return { ...row, status: "Unclear", typedValue: undefined, reason: "The source describes a product or purpose. It does not name a separate feature here." };
+  }
+  if (row.key === "constraints.budget" && row.modality === "required") {
+    return { ...row, modality: "stated", reason: "The source states a budget constraint." };
+  }
+  return row;
+}
+
+export function checkCandidateEnvelope(source: string, input: unknown, version: "p0" | "p1" | "release" = "p1") {
   const parsed = batchSchema.safeParse(input);
   if (!parsed.success) return { valid: false as const, rows: [], issueCount: 1, partial: true };
   const segments = segmentSource(source);
-  const timingClauses = version === "p1" ? deadlineClauses(segments) : segments;
+  const timingClauses = version === "p0" ? segments : deadlineClauses(segments);
   const rows: CheckedCandidate[] = [];
   let issueCount = 0;
 
@@ -303,7 +322,7 @@ export function checkCandidateEnvelope(source: string, input: unknown, version: 
   }
 
   const competing = new Set(rows.filter((row) => omittedSourceConflict(row, row.key === "deadline" ? timingClauses : segments)
-    || (version === "p1" && contextualConflict(row, segments))).map(({ index }) => index));
+    || (version !== "p0" && contextualConflict(row, segments))).map(({ index }) => index));
   rows.forEach((row, index) => {
     for (const other of rows.slice(index + 1)) {
       if (conflicts(row, other)) {
@@ -327,7 +346,7 @@ export function checkCandidateEnvelope(source: string, input: unknown, version: 
   });
   return {
     valid: true as const,
-    rows: distinctRows,
+    rows: version === "release" ? distinctRows.map(releaseCheck) : distinctRows,
     issueCount,
     partial: parsed.data.incomplete || issueCount > 0 || parsed.data.candidates.length === MAX_CANDIDATES,
   };

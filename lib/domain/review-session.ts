@@ -3,7 +3,7 @@ import { deriveDecisions } from "./decisions";
 import { segmentSource, type Evidence } from "./evidence";
 import { planQuestions } from "./question-coverage";
 import { reviewSchema, type Decision, type Finding, type Review } from "./review";
-import type { DecisionKey, Profile } from "./schema";
+import { RELEASE_RULE_VERSION, type DecisionKey, type Profile } from "./schema";
 import { deriveWitnesses } from "./witnesses";
 
 export type FindingFields = Pick<Finding, "key" | "context" | "category" | "modality" | "owner">;
@@ -63,7 +63,7 @@ export function projectReview(session: ReviewSession): Review {
   });
   const plan = planQuestions(decisions, "greedy", questionEdits);
   const questions = [...plan.selected.map(({ question }) => question), ...plan.remaining];
-  const witnesses = deriveWitnesses(original.source, decisions, findings, original.mode);
+  const witnesses = deriveWitnesses(original.source, decisions, findings, original.mode, original.meta.ruleVersion === RELEASE_RULE_VERSION);
   return { ...original, profile, findings, decisions, questions, witnesses };
 }
 

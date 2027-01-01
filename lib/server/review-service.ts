@@ -1,11 +1,11 @@
 import { createBasicReview } from "../domain/basic-review";
-import { checkCandidateEnvelope, EXTRACTION_RULE_VERSION } from "../domain/candidate-review";
+import { checkCandidateEnvelope } from "../domain/candidate-review";
 import { deriveDecisions } from "../domain/decisions";
 import { segmentSource } from "../domain/evidence";
 import { hasNonLatinPassage, resolveProfile } from "../domain/profiles";
 import { planQuestions } from "../domain/question-coverage";
 import type { Finding, ReviewResponse } from "../domain/review";
-import type { RequestedProfile } from "../domain/schema";
+import { RELEASE_RULE_VERSION, type RequestedProfile } from "../domain/schema";
 import { deriveWitnesses } from "../domain/witnesses";
 import { buildExtractionPrompt } from "./prompt";
 import { extractCandidates, ProviderFailure } from "./provider";
@@ -27,7 +27,7 @@ export async function reviewRequest(
   const extractor = options.extract ?? extractCandidates;
   try {
     const response = await extractor(options.credential, buildExtractionPrompt(source, input.profile), options.signal);
-    const result = checkCandidateEnvelope(source, response.envelope);
+    const result = checkCandidateEnvelope(source, response.envelope, "release");
     if (!result.valid || (result.rows.length === 0 && result.issueCount > 0)) {
       return basic(source, input.profile, "MODEL_INVALID", "GroqCloud returned no usable source-backed analysis.");
     }
@@ -46,11 +46,11 @@ export async function reviewRequest(
       ok: true,
       review: {
         id: crypto.randomUUID(), source, profile, mode: "full", findings, decisions,
-        questions, witnesses: deriveWitnesses(source, decisions, findings, "full"), witnessSeeds: [],
+        questions, witnesses: deriveWitnesses(source, decisions, findings, "full", true), witnessSeeds: [],
         warnings,
-        meta: { analysisStatus: result.partial ? "partial" : "complete", ruleVersion: EXTRACTION_RULE_VERSION },
+        meta: { analysisStatus: result.partial ? "partial" : "complete", ruleVersion: RELEASE_RULE_VERSION },
       },
-      meta: { ruleVersion: EXTRACTION_RULE_VERSION },
+      meta: { ruleVersion: RELEASE_RULE_VERSION },
     };
   } catch (error) {
     const code = error instanceof ProviderFailure ? error.code : "PROVIDER_UNAVAILABLE";

@@ -91,3 +91,13 @@ The frozen split contains 10 development requests and 30 separate supported-lang
 | Replay comparison | P0 extraction guard `p0-1` and singleton ranking, with static and greedy comparison on the P1 pool |
 
 Zero-call preflight validated the split and the gold spans. The baseline's development smoke returned valid structured output in 2.611 seconds. The holdout run uses the unchanged fixtures and writes one local checkpoint record per attempted case.
+
+## Frozen candidate findings
+
+The candidate attempted all 30 holdouts from commit `861f6d2e81ee4a676227c22e8ee6bdcf44a0cedf`. It returned 29 full reviews and one HTTP 400 structured-output failure. The failure counts as a miss. Full reviews took 1.649 s at p50 and 2.578 s at p95. All attempts took 1.649 s at p50 and 2.645 s at p95. The provider reported 48,524 input tokens and 33,966 completion tokens for successful calls.
+
+All 114 Confirmed findings had exact spans, and 107 of 145 gold facts matched the strict citation-and-field diagnostic. Frozen P0 replay produced 116 confirmations and the same 107 strict matches. P1 recognized a notification versus alerts contradiction and removed one repeated candidate from the same span. The ranking methods each mapped 75/81 gold critical decisions. Witness templates mapped to 54/62 eligible decisions. The frozen candidate also confirmed a vague design instruction and returned several witness pairs that conflicted with decisions already stated in the raw request. Source exactness and template ID matches alone did not establish release readiness.
+
+The separate post-freeze `p1-2` Preview guard keeps vague design and product-purpose statements routed as separate required features open, treats stated budgets as constraints, and suppresses alternatives that contradict an explicit scope boundary, content assignment, or acceptance condition. The `p1-1` implementation remains available in deterministic replay. These fixes are checked with distinct tests and a fresh smoke, and the frozen metric values stay attached to `p1-1`.
+
+The post-freeze regression replay changed seven finding rows and removed eight witness pairs across 13 cases. It used zero new provider calls and provides a regression check on known cases. It is excluded from independent holdout performance claims.

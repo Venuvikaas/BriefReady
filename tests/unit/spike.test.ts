@@ -129,6 +129,22 @@ describe("candidate checks before promotion", () => {
       { status: "Confirmed", context: { milestone: "launch" }, typedValue: { kind: "calendar_date", day: 10 } },
     ]);
   });
+
+  it("keeps vague design and misrouted product purpose open in release, while preserving the frozen replay", () => {
+    const source = "Build a dashboard for ordering labels. Use a sleek design. Add search. The budget is $400.";
+    const envelope = { witnesses: [], incomplete: false, candidates: [
+      candidate(source, "Build a dashboard for ordering labels."),
+      candidate(source, "Use a sleek design.", { key: "design.direction", category: "preference" }),
+      candidate(source, "Add search."),
+      candidate(source, "The budget is $400.", { key: "constraints.budget", category: "constraint" }),
+    ] };
+    const frozen = checkCandidateEnvelope(source, envelope, "p1");
+    expect(frozen.rows.slice(0, 2).map(({ status }) => status)).toEqual(["Confirmed", "Confirmed"]);
+    const release = checkCandidateEnvelope(source, envelope, "release");
+    expect(release.rows).toMatchObject([
+      { status: "Unclear" }, { status: "Unclear" }, { status: "Confirmed" }, { status: "Confirmed", modality: "stated", owner: "not_applicable" },
+    ]);
+  });
 });
 
 describe("provider transport", () => {

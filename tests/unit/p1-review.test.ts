@@ -51,4 +51,11 @@ describe("compatible ambiguity witnesses", () => {
     expect(deriveWitnesses(source, settled, [finding], "full").map(({ decisionId }) => decisionId)).toEqual(["scope.features", "acceptance"]);
     expect(deriveWitnesses(source + " Build exactly one page.", decisions, [finding], "full").some(({ decisionId }) => decisionId === "scope.pages_or_screens")).toBe(false);
   });
+
+  it("suppresses hypothetical choices when the source settles them even if extraction leaves them open", () => {
+    const constrained = source + " Use only the Contact page. Include only the contact form. We will provide all photos and copy on 10 July. Acceptance means the form reaches the service inbox.";
+    const decisions = [open("scope.pages_or_screens"), open("scope.features"), open("client.content"), open("acceptance")];
+    expect(deriveWitnesses(constrained, decisions, [finding], "full").length).toBeGreaterThan(0);
+    expect(deriveWitnesses(constrained, decisions, [finding], "full", true)).toEqual([]);
+  });
 });
