@@ -5,11 +5,22 @@
 - [Public reviewer demo](https://briefready-reviewer.vercel.app/)
 - [Source repository](https://github.com/Venuvikaas/BriefReady)
 - [Evaluation methods and results](hackathon-evaluation.md)
+- [Protected experimental live Preview](https://briefready-mp2pa21xe-venuvikaas.vercel.app/)
 - [Protected Production](https://briefready-rho-eight.vercel.app/)
 
 The reviewer demo opens without a Vercel account. It runs Basic Review in the browser and disables the model endpoint. The existing Vercel project requires sign-in. Its experimental live Preview limits `POST /api/review` to five requests per minute per IP, with an 8,000 UTF-16 code-unit text limit and a 20-second provider deadline. Live sends the original request to GroqCloud. Edits and follow-up comparisons stay in memory.
 
 The hybrid method recovered 51 of 61 explicit facts on the fresh synthetic set. The 90% recall goal remains open, so reviewer access uses Basic Review. In experimental live, source rules control automated confirmations and AI suggestions remain open for clarification.
+
+## Release verification
+
+The reviewer Production deployment `dpl_5vHWfa85PZxzy3m1ogaZDRk5iFkK` and authenticated Preview `dpl_99AmLgpZNrmzotAu5EyN1UyVWGAf` both reached Ready from revision `4b506103fc0d25c9d221924bb42c5dabe37cef99`. The original Production deployment retained its sign-in requirement.
+
+- Fresh signed-out Edge contexts passed all five public reviewer checks, including 360 px review, evidence highlighting, deliberate client attestation, scope change approval, Markdown and browser PDF. The public POST endpoint returned no-store HTTP 404. The public project contained only the local demo setting.
+- Signed-out requests to the original Production and the experimental Preview received HTTP 302 for the page and HTTP 401 for the API. The active project firewall targets only `POST /api/review`, with a five-request limit per IP in a 60-second window. The original rate-limit smoke is in the [historical test report](test-report.md).
+- The release build completed a real Groq hybrid review on loopback using a synthetic request. Timeout, refusal, malformed results and quota fallback were exercised separately in the integration or browser tests.
+- The extracted Windows ZIP ran at 360 px with external browser requests blocked and zero model calls. It passed a scan for environment files and the local Groq credential. The two-page submission PDF was checked for layout and its five link annotations.
+- Lint, types, 81 unit and integration tests, the production build and 16 local browser tests passed. [GitHub Actions verification](https://github.com/Venuvikaas/BriefReady/actions/runs/53178591184)
 
 ## Offline reviewer package
 
