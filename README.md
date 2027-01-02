@@ -1,88 +1,113 @@
 # BriefReady · ScopeProof
 
-BriefReady turns a website or simple web app request into an evidence-backed scope review. Review original wording, compare decisions and dependencies, approve acceptance criteria, and export a versioned scope manifest. The Scope Firewall checks a structured coding plan against that revision and shows which tasks are authorized, blocked or still need review. Use Scope Delta to approve follow-up changes and revalidate the plan.
+BriefReady helps freelancers and developers turn a client request into **reviewed implementation scope**. It links requirements to exact quotes or attested client replies, flags decisions that still need an answer, and exports the approved scope as a versioned JSON manifest. The **Scope Firewall** checks a proposed coding plan against that manifest before implementation starts.
 
-Basic Review, the compiler, the task validator and the adversarial verification lab run in your browser. The validator checks structured tasks before work starts. Code review and execution of acceptance tests are separate tasks. [Public reviewer demo](https://briefready-reviewer.vercel.app/) · [Scope Compiler walkthrough](docs/scope-compiler.md) · [Release and offline Windows guide](docs/release.md)
+[Open the public demo](https://briefready-reviewer.vercel.app/) · [Three-minute walkthrough](docs/scope-compiler.md#three-minute-walkthrough) · [Evaluation results](docs/innovation-evaluation.md)
 
-## Run locally
+## Try it with the restaurant example
 
-Use Node.js 24 and npm.
+1. Open the public demo, choose **Restaurant scope** under the synthetic examples, and run **Basic Review**.
+2. Inspect the quoted evidence and approve the contact form, gallery, and payment exclusion. Approve their proposed **Given/When/Then** acceptance criteria to include them in the scope manifest download.
+3. Select **Load restaurant task plan** and **Validate task plan**. The validator explains each decision and shows its evidence.
 
-```sh
-npm ci
-npm run dev
-```
+| Proposed task | Result | Why |
+| --- | --- | --- |
+| Build contact form | Authorized | The form is required and approved. |
+| Create gallery | Authorized | The gallery is required and approved. |
+| Integrate Stripe payments | Blocked | The client explicitly excluded payments. |
+| Implement user login | Blocked | The client explicitly excluded accounts. |
+| Build admin dashboard | Needs approval | The client still needs to decide whether it belongs in scope. |
 
-Set `BRIEFREADY_PUBLIC_DEMO=1` in `.env.local` and restart the server to enable Basic Review. Open the [local workspace](http://localhost:3000), paste a request or load a synthetic example, and choose **Basic Review**.
+Now enter `Remove the gallery.` in **Scope Delta**, attest to the reply, and approve the change. BriefReady creates a new manifest revision. Revalidate the plan against it to see the gallery become **Blocked** while the contact form remains **Authorized**.
 
-For experimental live review, copy `.env.example` to `.env.local`, set `BRIEFREADY_PUBLIC_DEMO=0` and `BRIEFREADY_LIVE=1`, and add a server-only `GROQ_API_KEY`. Set `BRIEFREADY_GROQ_MODEL=openai/gpt-oss-20b` to use the free Preview model. Restart the server. Live review sends the submitted request to Groq. Edits, client replies and Basic Review stay in browser memory.
+## How it works
 
-The app supports English website and simple web app requests up to 8,000 UTF-16 code units. Refreshing clears the workspace.
-
-## Check a task plan offline
-
-Download `scope-manifest.json` from the compiler and save the proposed plan as `task-plan.json`.
-
-```sh
-npm run scope:check -- scope-manifest.json task-plan.json
-```
-
-The command returns success only when every task is authorized. Use `--json` with `npm run --silent scope:check` for automation. [CLI usage and exit codes](docs/scope-compiler.md#scope-firewall-cli)
-
-## Architecture
+- **Evidence and clarification.** Deterministic source rules extract features, exclusions, ownership, deadlines, and budget constraints. Findings point to exact source spans. The Scope Impact Simulator compares plausible interpretations, and the dependency graph shows which planning decisions a clarification can affect.
+- **Scope Compiler.** Explicit approvals become requirements in `scope-manifest.json`, together with stable requirement IDs, source spans or labelled client attestations, approved acceptance specifications, and open decisions. A SHA-256 digest of the canonical manifest contents identifies the revision.
+- **Scope Firewall.** The same validator runs in the browser and the CLI. It checks the plan revision, task descriptions, operations, and requirement IDs against approved scope, including explicit exclusions. Its outputs are **Authorized**, **Blocked**, **Needs approval**, **Unsupported**, and **Invalid**. The gate covers structured task plans. Code review and acceptance-test execution are separate steps.
+- **Adversarial verification lab.** Run synthetic mutations in the browser to see how the extraction rules handle changes such as negation, conflicting dates, and shifts in ownership.
 
 ```mermaid
 flowchart LR
-  Source[Original request] --> Rules[Source rules and exact spans]
-  Source -->|Experimental live only| AI[One bounded Groq call]
-  AI --> Gates[Validate evidence and merge suggestions]
-  Rules --> Gates
-  Rules --> Ledger[Reviewed findings]
-  Gates --> Ledger
-  Client[Source edits and attested client answers] --> Ledger
-  Ledger --> Decisions[Dependencies, questions and impact cards]
-  Ledger --> Outputs[Brief, checklist and Markdown or PDF]
-  Ledger --> Compiler[Approved scope and acceptance criteria]
-  Compiler --> Manifest[Versioned scope manifest]
-  Manifest --> Firewall[Structured task validation]
-  Plan[Proposed coding plan] --> Firewall
+    Request["Client request"] --> Rules["Deterministic source rules"]
+    Request -->|Experimental Live Review| API["POST /api/review"]
+    API -->|Validated suggestions| Review["Evidence review and approval"]
+    Rules --> Review
+    Review --> Compiler["Scope Compiler"]
+    Compiler --> Manifest["Versioned scope manifest"]
+    Manifest --> Firewall["Scope Firewall"]
+    Plan["Proposed task plan"] --> Firewall
 ```
 
-## Verify
+The app uses **Next.js App Router**, **React**, **TypeScript**, **Tailwind CSS**, and **Zod**. Vitest covers domain and integration behavior. Playwright exercises the production build.
+
+## Run locally
+
+Use **Node.js 24** and npm.
 
 ```sh
-npm run lint
-npm run typecheck
-npm test
-npm run build
-npx playwright install chromium
-npm run test:e2e
+git clone https://github.com/Venuvikaas/BriefReady.git
+cd BriefReady
+npm ci
 ```
 
-Playwright uses the production build. On Windows with Microsoft Edge installed, set `$env:PLAYWRIGHT_CHANNEL = 'msedge'` before running the browser suite.
+Create `.env.local` with `BRIEFREADY_PUBLIC_DEMO=1`, then run `npm run dev`. Open [localhost:3000](http://localhost:3000) and choose **Basic Review**.
 
-## Reproduce the evaluation
+Basic Review runs in the browser without a model or API key. It accepts English requests for websites and simple web apps up to **8,000 UTF-16 code units**. The workspace keeps the request, replies, and approvals in browser memory for the current session. Refreshing clears the workspace. [Offline Windows instructions](docs/release.md#offline-reviewer-package)
 
-Run the frozen release split locally and through the live handler.
+<details>
+<summary>Enable experimental Live Review locally</summary>
+
+Copy [`.env.example`](.env.example) to `.env.local` and use these settings.
+
+```dotenv
+BRIEFREADY_PUBLIC_DEMO=0
+BRIEFREADY_LIVE=1
+BRIEFREADY_GROQ_MODEL=openai/gpt-oss-20b
+GROQ_API_KEY=your_groq_api_key
+```
+
+Restart the dev server. Live Review sends the submitted request to Groq through `POST /api/review`. Each review can make one bounded provider call. Model suggestions stay open for review, and source rules handle automatic confirmations. Keep the API key server-side in the ignored `.env.local` file. The hosted live Preview requires Vercel sign-in. [Deployment and data handling](docs/release.md)
+
+</details>
+
+## Validate a task plan from the CLI
+
+Download `scope-manifest.json` from the compiler and save the proposed task plan as `task-plan.json`. The plan carries a `schemaVersion`, a `manifestRevision`, and a list of tasks. Each task has an `id`, `description`, `subject`, `operation`, and `requirementIds`. Use the current revision and the IDs from the export.
+
+```sh
+npm run scope:check -- scope-manifest.json task-plan.json
+npm run --silent scope:check -- --json scope-manifest.json task-plan.json
+```
+
+The CLI runs offline. It exits `0` when every task is Authorized, `1` when any task needs review or the plan is stale, and `2` when the invocation or input files are invalid. The JSON output can be used in CI or agent tooling. [Task schema and CLI guide](docs/scope-compiler.md#manifest-and-structured-tasks)
+
+## Evaluation
+
+On a frozen holdout of **24 synthetic requests**, Basic Review and hosted hybrid review both recovered **141 of 144 labelled facts (97.9%)**. All **140 confirmations** in each mode had exact source citations, with **zero unsupported confirmations** under the benchmark rubric. AI-assisted review found useful context in 15 of 51 model suggestions. The generated questions added zero case-specific clarifications.
+
+The fixtures and labels were AI-authored. The report records the missed facts, model latency, and scoring method. [Evaluation report](docs/innovation-evaluation.md) · [Case-level results](evaluation/innovation-release-results.json)
 
 ```sh
 node evaluation/hybrid-gate.ts --fixtures evaluation/innovation-release-holdout.json
+```
+
+The hosted replay loads the key from `.env.local` and makes one paced Groq call per case.
+
+```sh
 node --env-file-if-exists=.env.local evaluation/hybrid-gate.ts --fixtures evaluation/innovation-release-holdout.json --live
 ```
 
-The live run uses the existing free Groq credential and makes one bounded call per case. The 24-case release recovered 141 of 144 facts (97.9%) with zero unsupported confirmations. [ScopeProof results and limitations](docs/innovation-evaluation.md) · [Historical hybrid results](docs/hybrid-quality-gate.md)
+<details>
+<summary>Historical benchmarks and replay commands</summary>
 
-### Hackathon comparison
+The 12-case hackathon comparison recovered 51 of 61 explicit facts with the initial hybrid. The paired run uses the same Groq response for both methods, with one call per case. Replay reads a saved artifact locally. [Hackathon comparison](docs/hackathon-evaluation.md) · [Earlier hybrid gate](docs/hybrid-quality-gate.md)
 
 ```sh
 node evaluation/hackathon.ts
 node --env-file-if-exists=.env.local evaluation/hackathon.ts --paired
 node evaluation/hackathon.ts --artifact evaluation/results/hackathon-RUN.json
 ```
-
-The first command exercises the source rules on 12 synthetic requests. The second compares the prior candidate and hybrid against the same Groq response for each case, at one request per case. The third replays a saved run without calling Groq. The original hybrid recovered 51 of 61 explicit facts, which was below the 90% recall target. [Scores, methods and limitations](docs/hackathon-evaluation.md)
-
-### Historical benchmark
 
 ```sh
 npm run eval -- --dry-run
@@ -93,10 +118,21 @@ npm run eval -- --split holdout --method replay --artifact evaluation/results/CA
 node evaluation/score.ts --candidate evaluation/results/CANDIDATE.json --baseline evaluation/results/BASELINE.json
 ```
 
-Use the actual files printed by the runner. Add `--resume` with its checkpoint path to continue a historical run with the same settings. Use `--annotations` with the scorer to aggregate semantic adjudication. For a no-account local spike, start llama.cpp on loopback port 39171 with the Qwen3-4B-Instruct-2507 Q4_K_M model aliased as `qwen3-4b-instruct-2507-q4-k-m`, then run `npm run eval -- --provider local`. [Evaluation rubric](evaluation/rubric.md)
+Use the artifact paths printed by the runner. Use `--resume` with a checkpoint to continue a historical run and `--annotations` to aggregate semantic adjudication. For the local model spike, run llama.cpp on loopback port `39171` with Qwen3-4B-Instruct-2507 Q4_K_M aliased as `qwen3-4b-instruct-2507-q4-k-m`, then run `npm run eval -- --provider local`. [Scoring rubric](evaluation/rubric.md) · [Milestone test report](docs/test-report.md)
 
-## Project notes
+</details>
 
-- [v2 implementation plan](BriefReady_Architecture_Implementation_Plan_v2.md)
-- [Historical hosted spike and milestone verification](docs/test-report.md)
-- [Usability verification](docs/usability.md)
+## Verify the build
+
+```sh
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+On Windows with Microsoft Edge installed, you can set `$env:PLAYWRIGHT_CHANNEL = 'msedge'` before running the browser suite. [GitHub Actions](https://github.com/Venuvikaas/BriefReady/actions/workflows/ci.yml)
+
+[Release guide](docs/release.md) · [v2 implementation plan](BriefReady_Architecture_Implementation_Plan_v2.md) · [Usability verification](docs/usability.md)
