@@ -1,0 +1,314 @@
+[
+  {
+    "id": "harbour-weather",
+    "profile": "website",
+    "request": "Build a 2-page website with a map and a calendar. No user accounts. We will supply the harbour photographs. Review by 9 June. Forecast warnings may need to make sense to people using a shared display.",
+    "gold": [
+      {"quote":"Build a 2-page website","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"2-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"No user accounts","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We will supply the harbour photographs","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Review by 9 June","key":"deadline","owner":"builder","modality":"required","milestone":"review"}
+    ]
+  },
+  {
+    "id": "quilt-lending",
+    "profile": "simple_app",
+    "request": "Make a web app for volunteers to track lent quilts. Add barcode scanning. Staff can edit records; visitors can view records. Use a purple background. There should be a way to deal with two people expecting the same item.",
+    "gold": [
+      {"quote":"for volunteers to track lent quilts","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add barcode scanning","key":"scope.features","owner":"builder","modality":"required"},
+      {"quote":"Staff can edit records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"visitors can view records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Use a purple background","key":"design.direction","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "foundry-visits",
+    "profile": "website",
+    "request": "Build a site for teachers to organise foundry visits. Add a gallery. Do not add a shopping cart or billing. We will supply the photos. Launch on 24 September. Previous bookings could affect whether a group gets a reply.",
+    "gold": [
+      {"quote":"for teachers to organise foundry visits","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"a shopping cart","key":"scope.features","owner":"not_applicable","modality":"excluded","subject":"shopping-cart"},
+      {"quote":"billing","key":"scope.features","owner":"not_applicable","modality":"excluded","subject":"payments"},
+      {"quote":"We will supply the photos","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Launch on 24 September","key":"deadline","owner":"builder","modality":"required","milestone":"launch"}
+    ]
+  },
+  {
+    "id": "caterer-diet",
+    "profile": "website",
+    "request": "Create a 3-page website with a contact form and a blog. Route submissions to the kitchen mailbox. Use the attached brand guide. Budget is capped at ₹30,000. Budget is capped at ₹45,000. Some enquiries are handled differently when an event is imminent.",
+    "gold": [
+      {"quote":"Create a 3-page website","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"3-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"a blog","key":"scope.features","owner":"builder","modality":"required","subject":"blog"},
+      {"quote":"Route submissions to the kitchen mailbox","key":"feature.form_destination","owner":"builder","modality":"required"},
+      {"quote":"Use the attached brand guide","key":"design.direction","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "community-translation",
+    "profile": "website",
+    "request": "A website for residents to browse translation services. Add an enquiry form. Search is optional. The client will send the logo. We can spend up to GBP 650. The same enquiry can mean different things depending on which language it arrives in.",
+    "gold": [
+      {"quote":"for residents to browse translation services","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add an enquiry form","key":"scope.features","owner":"builder","modality":"required","subject":"enquiry-form"},
+      {"quote":"Search is optional","key":"scope.features","owner":"builder","modality":"optional"},
+      {"quote":"The client will send the logo","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"We can spend up to GBP 650","key":"constraints.budget","owner":"not_applicable","modality":"stated"}
+    ]
+  },
+  {
+    "id": "pocket-observatory",
+    "profile": "website",
+    "request": "Build a site for pupils to see observatory notices. Use three pages. Include a gallery and embedded videos. Do not add online payments. We will provide the photographs. Launch by 18 October. Visitors should be able to tell which information still applies when a viewing is cancelled.",
+    "gold": [
+      {"quote":"for pupils to see observatory notices","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Use three pages","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"embedded videos","key":"scope.features","owner":"builder","modality":"required","subject":"video"},
+      {"quote":"Do not add online payments","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We will provide the photographs","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Launch by 18 October","key":"deadline","owner":"builder","modality":"required","milestone":"launch"}
+    ]
+  },
+  {
+    "id": "gatehouse-logs",
+    "profile": "simple_app",
+    "request": "Build a 4-screen web app with search and a calendar. Add digital payments. No digital payments. Use the free tier. Staff can update entries. Guests can view entries. Night staff often come back to a handover that has moved on.",
+    "gold": [
+      {"quote":"Build a 4-screen web app","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"4-screen web app","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"search","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"Use the free tier","key":"constraints.budget","owner":"not_applicable","modality":"stated"},
+      {"quote":"Staff can update entries","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Guests can view entries","key":"feature.auth_roles","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "printshop-open-studio",
+    "profile": "website",
+    "request": "Create a website for visitors to discover the printing studio. Include a video. We will provide the workshop photos. Add a contact form. Do not allow instant bookings. We need a receipt only in certain circumstances.",
+    "gold": [
+      {"quote":"for visitors to discover the printing studio","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Include a video","key":"scope.features","owner":"builder","modality":"required","subject":"video"},
+      {"quote":"We will provide the workshop photos","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Add a contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"Do not allow instant bookings","key":"scope.features","owner":"not_applicable","modality":"excluded"}
+    ]
+  },
+  {
+    "id": "courier-exceptions",
+    "profile": "simple_app",
+    "request": "Create a web app for dispatchers to log missed deliveries. Include CSV downloads. Add SMS reminders. Draft by 8 January and handoff by 22 January. The last handover sometimes involves a driver who is covering another round.",
+    "gold": [
+      {"quote":"for dispatchers to log missed deliveries","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Include CSV downloads","key":"scope.features","owner":"builder","modality":"required"},
+      {"quote":"Add SMS reminders","key":"scope.features","owner":"builder","modality":"required","subject":"notifications"},
+      {"quote":"Draft by 8 January","key":"deadline","owner":"builder","modality":"required","milestone":"draft"},
+      {"quote":"handoff by 22 January","key":"deadline","owner":"builder","modality":"required","milestone":"delivery"}
+    ]
+  },
+  {
+    "id": "teahouse-menus",
+    "profile": "website",
+    "request": "A website for customers to find the current tea menu. Pages: Home, Teas, Directions. Add site search. No online checkout. Design budget is INR 8,000. Hosting budget is INR 1,500. The away menu and the in-house menu do not change on the same day.",
+    "gold": [
+      {"quote":"for customers to find the current tea menu","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Pages: Home, Teas, Directions","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"Add site search","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"No online checkout","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Design budget is INR 8,000","key":"constraints.budget","owner":"not_applicable","modality":"stated"},
+      {"quote":"Hosting budget is INR 1,500","key":"constraints.budget","owner":"not_applicable","modality":"stated"}
+    ]
+  },
+  {
+    "id": "farm-boxes",
+    "profile": "auto",
+    "request": "We need a website for growers to advertise seasonal boxes. Add an enquiry form and a location map. Email enquiries to the general mailbox. A calendar is optional. Use WordPress. The amount a grower has left is sometimes different by the time we see it.",
+    "gold": [
+      {"quote":"for growers to advertise seasonal boxes","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"an enquiry form","key":"scope.features","owner":"builder","modality":"required","subject":"enquiry-form"},
+      {"quote":"a location map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"Email enquiries to the general mailbox","key":"feature.form_destination","owner":"builder","modality":"required"},
+      {"quote":"A calendar is optional","key":"scope.features","owner":"builder","modality":"optional"},
+      {"quote":"Use WordPress","key":"constraints.platform","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "sound-walks",
+    "profile": "website",
+    "request": "Build a 5-page website without user accounts. Add a gallery. We will provide the route images. Use a teal background. Accept it when the route map loads. A route should still make sense if someone begins halfway through.",
+    "gold": [
+      {"quote":"Build a 5-page website","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"5-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"without user accounts","key":"scope.features","owner":"not_applicable","modality":"excluded","subject":"sign-in"},
+      {"quote":"Add a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"We will provide the route images","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Use a teal background","key":"design.direction","owner":"builder","modality":"required"},
+      {"quote":"the route map loads","key":"acceptance","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "allergy-cards",
+    "profile": "simple_app",
+    "request": "Create a web app for kitchen staff to read allergen cards. Screens: Search, Ingredients, Summary. Include CSV downloads. Supervisors can edit records. Visitors can view records. Staff sometimes need to find the version that was in use at lunchtime.",
+    "gold": [
+      {"quote":"for kitchen staff to read allergen cards","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Screens: Search, Ingredients, Summary","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"Include CSV downloads","key":"scope.features","owner":"builder","modality":"required"},
+      {"quote":"Supervisors can edit records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Visitors can view records","key":"feature.auth_roles","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "weaving-archive",
+    "profile": "website",
+    "request": "Build a 6-page website with a photo gallery and contact form. No login. We will supply the pattern photographs. No fixed deadline. We sometimes have to treat an object description as temporary while a donor checks it.",
+    "gold": [
+      {"quote":"Build a 6-page website","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"6-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a photo gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"No login","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We will supply the pattern photographs","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"No fixed deadline","key":"deadline","owner":"not_applicable","modality":"stated","milestone":"unspecified"}
+    ]
+  },
+  {
+    "id": "recycling-stops",
+    "profile": "website",
+    "request": "We need a site for residents to find recycling stops. Add a map and a calendar. Do not add online payments. Use the attached style guide. We will provide all written copy. A lorry may temporarily change which side of the street people should wait on.",
+    "gold": [
+      {"quote":"for residents to find recycling stops","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"Do not add online payments","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Use the attached style guide","key":"design.direction","owner":"builder","modality":"required"},
+      {"quote":"We will provide all written copy","key":"client.content","owner":"client","modality":"required"}
+    ]
+  },
+  {
+    "id": "greenhouse-roster",
+    "profile": "simple_app",
+    "request": "Make a dashboard for volunteers to coordinate watering. Add a calendar and a search bar. Staff can manage tasks. Volunteers can view tasks. The budget is flexible. A regular volunteer may need to pass a shift to somebody outside their usual group.",
+    "gold": [
+      {"quote":"for volunteers to coordinate watering","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"a search bar","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"Staff can manage tasks","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Volunteers can view tasks","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"The budget is flexible","key":"constraints.budget","owner":"not_applicable","modality":"stated"}
+    ]
+  },
+  {
+    "id": "wedding-pavilion",
+    "profile": "website",
+    "request": "Create a 3-page website with a reservation form and a gallery. No online payments. We will provide the photographs. Launch on 10 May. Launch on 17 May. A person who has already placed a tentative hold may need a different reply.",
+    "gold": [
+      {"quote":"Create a 3-page website","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"3-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a reservation form","key":"scope.features","owner":"builder","modality":"required","subject":"booking-form"},
+      {"quote":"a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"No online payments","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We will provide the photographs","key":"client.content","owner":"client","modality":"required"}
+    ]
+  },
+  {
+    "id": "filing-desk",
+    "profile": "simple_app",
+    "request": "Build an internal tool for clerks to sort licensing records. Include CSV downloads. Add a search bar. Use a grey background. The budget is between USD 800 and USD 1,500. A file can be under discussion in two places at once.",
+    "gold": [
+      {"quote":"for clerks to sort licensing records","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Include CSV downloads","key":"scope.features","owner":"builder","modality":"required"},
+      {"quote":"Add a search bar","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"Use a grey background","key":"design.direction","owner":"builder","modality":"required"},
+      {"quote":"between USD 800 and USD 1,500","key":"constraints.budget","owner":"not_applicable","modality":"stated"}
+    ]
+  },
+  {
+    "id": "local-theatre-props",
+    "profile": "website",
+    "request": "A website for directors to find props for loan. Add a photo grid. No shopping baskets. Contact form is optional. We supply the images. Use WordPress. People need to know whether a listing applies to their dates before they travel.",
+    "gold": [
+      {"quote":"for directors to find props for loan","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add a photo grid","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"No shopping baskets","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Contact form is optional","key":"scope.features","owner":"builder","modality":"optional"},
+      {"quote":"We supply the images","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Use WordPress","key":"constraints.platform","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "percussion-studio",
+    "profile": "website",
+    "request": "Build a 4-page website with a video and a contact form. Send submissions to the lessons mailbox. Follow the provided brand guide. GBP 1,200 is the budget. Someone who misses the first lesson may be handled differently from one who never started.",
+    "gold": [
+      {"quote":"Build a 4-page website","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"4-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a video","key":"scope.features","owner":"builder","modality":"required","subject":"video"},
+      {"quote":"a contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"Send submissions to the lessons mailbox","key":"feature.form_destination","owner":"builder","modality":"required"},
+      {"quote":"Follow the provided brand guide","key":"design.direction","owner":"builder","modality":"required"},
+      {"quote":"GBP 1,200 is the budget","key":"constraints.budget","owner":"not_applicable","modality":"stated"}
+    ]
+  },
+  {
+    "id": "quayside-water",
+    "profile": "simple_app",
+    "request": "Build a web app for operators to track water deliveries. Add email alerts. Use exactly two screens. No user accounts. Deck inspections should be understandable without calling the office. Any launch date works.",
+    "gold": [
+      {"quote":"for operators to track water deliveries","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add email alerts","key":"scope.features","owner":"builder","modality":"required","subject":"notifications"},
+      {"quote":"Use exactly two screens","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"No user accounts","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Any launch date works","key":"deadline","owner":"not_applicable","modality":"stated","milestone":"launch"}
+    ]
+  },
+  {
+    "id": "toy-lending",
+    "profile": "website",
+    "request": "A website for caregivers to browse toys on loan. Add a calendar and gallery. We will supply photos. Do not add Stripe payments. We will accept it when the selected toy photo opens. Some age ranges overlap in our current practice.",
+    "gold": [
+      {"quote":"for caregivers to browse toys on loan","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"We will supply photos","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Do not add Stripe payments","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"the selected toy photo opens","key":"acceptance","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "storm-drains",
+    "profile": "simple_app",
+    "request": "Create a dashboard for coordinators to record drain flooding. Add a map and a search bar. Coordinators can edit records. Guests can view records. Draft by 13 August. Release can happen after two nearby teams agree about what changed.",
+    "gold": [
+      {"quote":"for coordinators to record drain flooding","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"a search bar","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"Coordinators can edit records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Guests can view records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Draft by 13 August","key":"deadline","owner":"builder","modality":"required","milestone":"draft"}
+    ]
+  },
+  {
+    "id": "art-delivery",
+    "profile": "website",
+    "request": "Build a site for collectors to see works from the print edition. Add a gallery, a calendar and a contact form. Keep the site on WordPress. We will provide artwork images. No user accounts. An edition can look available even though its status is being checked.",
+    "gold": [
+      {"quote":"for collectors to see works from the print edition","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"a contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"Keep the site on WordPress","key":"constraints.platform","owner":"builder","modality":"required"},
+      {"quote":"We will provide artwork images","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"No user accounts","key":"scope.features","owner":"not_applicable","modality":"excluded"}
+    ]
+  }
+]
