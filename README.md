@@ -1,8 +1,8 @@
 # BriefReady · ScopeProof
 
-BriefReady turns a website or simple web app request into an editable scope review with exact source evidence. It produces a brief, a builder checklist, and up to five prioritized client questions. Use the Scope Impact Simulator to discuss a decision, approve changes from a client reply in Scope Delta, and download Markdown or print the reviewed result.
+BriefReady turns a website or simple web app request into an evidence-backed scope review. Review original wording, compare decisions and dependencies, approve acceptance criteria, and export a versioned scope manifest. The Scope Firewall checks a structured coding plan against that revision and shows which tasks are authorized, blocked or still need review. Use Scope Delta to approve follow-up changes and revalidate the plan.
 
-Try the [public reviewer demo](https://briefready-reviewer.vercel.app/) without signing in. Basic Review runs in your browser. The [release guide](docs/release.md) includes a three-minute walkthrough and offline Windows instructions.
+Basic Review, the compiler, the task validator and the adversarial verification lab run in your browser. The validator checks structured tasks before work starts. Code review and execution of acceptance tests are separate tasks. [Public reviewer demo](https://briefready-reviewer.vercel.app/) · [Scope Compiler walkthrough](docs/scope-compiler.md) · [Release and offline Windows guide](docs/release.md)
 
 ## Run locally
 
@@ -30,7 +30,12 @@ flowchart LR
   Rules --> Ledger[Reviewed findings]
   Gates --> Ledger
   Client[Source edits and attested client answers] --> Ledger
-  Ledger --> Outputs[Impact cards, questions, brief and checklist]
+  Ledger --> Decisions[Dependencies, questions and impact cards]
+  Ledger --> Outputs[Brief, checklist and Markdown or PDF]
+  Ledger --> Compiler[Approved scope and acceptance criteria]
+  Compiler --> Manifest[Versioned scope manifest]
+  Manifest --> Firewall[Structured task validation]
+  Plan[Proposed coding plan] --> Firewall
 ```
 
 ## Verify
@@ -48,14 +53,14 @@ Playwright uses the production build. On Windows with Microsoft Edge installed, 
 
 ## Reproduce the evaluation
 
-Run the current validation split locally and through the live handler.
+Run the frozen release split locally and through the live handler.
 
 ```sh
-node evaluation/hybrid-gate.ts --fixtures evaluation/hybrid-gate-validation.json
-node --env-file-if-exists=.env.local evaluation/hybrid-gate.ts --fixtures evaluation/hybrid-gate-validation.json --live
+node evaluation/hybrid-gate.ts --fixtures evaluation/innovation-release-holdout.json
+node --env-file-if-exists=.env.local evaluation/hybrid-gate.ts --fixtures evaluation/innovation-release-holdout.json --live
 ```
 
-The live run uses the existing free Groq credential and makes one bounded call per case. The frozen 30-case run recovered 157 of 168 facts with 0 unsupported confirmations. [Hybrid evaluation results, rubric, and revision history](docs/hybrid-quality-gate.md)
+The live run uses the existing free Groq credential and makes one bounded call per case. The 24-case release recovered 141 of 144 facts (97.9%) with zero unsupported confirmations. [ScopeProof results and limitations](docs/innovation-evaluation.md) · [Historical hybrid results](docs/hybrid-quality-gate.md)
 
 ### Hackathon comparison
 

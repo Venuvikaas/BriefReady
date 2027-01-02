@@ -4,15 +4,22 @@
 
 - [Public reviewer demo](https://briefready-reviewer.vercel.app/)
 - [Source repository](https://github.com/Venuvikaas/BriefReady)
-- [Hybrid quality gate and results](hybrid-quality-gate.md)
-- [Protected experimental live Preview](https://briefready-f0aw1r2b9-venuvikaas.vercel.app/)
+- [Scope Compiler and Firewall guide](scope-compiler.md)
+- [ScopeProof holdout and model comparison](innovation-evaluation.md)
+- [Protected experimental live Preview](https://briefready-asdp4uqxr-venuvikaas.vercel.app/)
 - [Protected Production](https://briefready-rho-eight.vercel.app/)
 
 The reviewer demo opens without a Vercel account. It runs Basic Review in the browser and disables the model endpoint. The existing Vercel project requires sign-in. Its experimental live Preview limits `POST /api/review` to five requests per minute per IP, with an 8,000 UTF-16 code-unit text limit and a 20-second provider deadline. Live sends the original request to GroqCloud. Edits and follow-up comparisons stay in memory.
 
-The protected hybrid Preview uses the free GPT-OSS 20B model. It recovered 157 of 168 explicit facts with zero unsupported confirmations on a 30-case synthetic holdout. Source rules control automated confirmations and AI suggestions remain open for clarification.
+The protected hybrid Preview uses the free GPT-OSS 20B model. The ScopeProof release recovered 141 of 144 explicit facts (97.9%) with zero unsupported confirmations on a fresh 24-case synthetic holdout. Source rules control automated confirmations and AI suggestions remain open for clarification.
 
-## Hybrid Preview verification
+## ScopeProof release verification
+
+Public reviewer Production `dpl_6NB6PbAtAPWqXhJhFRFMwgfTk4Ww` and authenticated Preview `dpl_CsW3nuqBkAjEtyvhtu2vreAYZh2S` reached Ready from source revision `c0634e174e3f600f70c87d03ec239270d31d4c2d`. The public URL returned HTTP 200 and its model endpoint returned no-store HTTP 404. The protected Preview and protected Production returned HTTP 302 for the page and HTTP 401 for model calls in a signed-out session. Vercel Authentication covers all deployments on the live project. Vercel Hobby and Groq's existing free tier provided the release resources.
+
+Lint, type checking, 102 unit and integration tests, the production build and 18 local Edge browser tests passed. All seven reviewer browser checks also passed against the public deployment in fresh signed-out contexts and against the extracted Windows package. The package was scanned for environment files and credentials. The updated two-page submission PDF was rendered and its five link annotations were checked.
+
+## Historical hybrid Preview verification
 
 Preview deployment `dpl_JaGTuuozgaLPH2pj1nKqfkn5isc3` reached Ready at source revision `d54fe56f57bd86219d92d8d05ce10ea873a71417`, which contains the evaluated candidate `dbd85d1fa4dfede45ac4f35a9e6613b2ee1a201c`. Signed-out page and model requests returned HTTP 302 and 401. Vercel Authentication covers all deployments in the live project. The public Basic Review URL returned HTTP 200.
 
@@ -30,18 +37,18 @@ The reviewer Production deployment `dpl_5vHWfa85PZxzy3m1ogaZDRk5iFkK` and authen
 
 ## Offline reviewer package
 
-Extract `BriefReady-offline-Windows.zip` from the submission materials. Install Node.js 24 if needed, run `Start-BriefReady.cmd`, and open `http://127.0.0.1:3030`. The server listens on loopback. The package contains its runtime dependencies. With a source checkout, run `npm ci`, set `BRIEFREADY_PUBLIC_DEMO=1`, and run `npm run dev`.
+Extract `BriefReady-ScopeProof-offline-Windows.zip` from the submission materials. Install Node.js 24 if needed, run `Start-BriefReady.cmd`, and open `http://127.0.0.1:3030`. The server listens on loopback. The package contains its runtime dependencies. With a source checkout, run `npm ci`, set `BRIEFREADY_PUBLIC_DEMO=1`, and run `npm run dev`.
 
 ## Three-minute walkthrough
 
-1. **0:00–0:45.** Open the public demo. Load **Booking clarification** from the synthetic examples and run **Basic Review**. Use **Highlight context** and **Back to finding** to inspect the exact wording.
-2. **0:45–1:30.** Compare a booking request with instant confirmation in the Scope Impact Simulator. Check the two implementation consequences, the question and the remaining blockers. Record the synthetic answer `Only a reservation request form that staff approve by email.` Attest it, mark it settled, and replace the earlier wording for that decision.
-3. **1:30–2:15.** Confirm that the question disappears and the checklist reflects the attested work. Download Markdown or choose **Print or save PDF**. To try Scope Delta, review `No payments. Add a gallery. Add a contact form.` Compare `Actually add payments, remove the gallery, and keep the contact form.` Approve each change you want to apply.
-4. **2:15–3:00.** Open the evaluation report and compare Basic Review with the experimental hybrid results. Disconnect the browser after the reviewer page loads and run another Basic Review. In the authenticated Preview, the same source rules provide fallback when live review fails.
+1. **0:00–0:45.** Load **Restaurant scope** in the public reviewer and choose **Basic Review**. Inspect the exact evidence. Approve the contact form, gallery and payment exclusion under **Scope approvals**.
+2. **0:45–1:30.** Approve **Form availability**, **Gallery contents** and **Payments exclusion** in **Acceptance criteria**. Download the manifest and acceptance checklist. Load the restaurant task plan and check all five tasks.
+3. **1:30–2:15.** Compare, attest and approve `Remove the gallery.` in **Scope Delta**. The original plan is stale. Revalidate with the current revision to see the gallery blocked and the contact form authorized.
+4. **2:15–3:00.** Run the **Adversarial verification lab** locally and compare the hybrid and Basic results in the evaluation report. Use **Booking clarification** to compare staff-approved requests and instant confirmation, with the affected planning concerns in the dependency graph.
 
 ## Contributions and data
 
-Venuvikaas Vasudevan is the solo entrant and project owner. Codex provided substantial assistance with planning, implementation, tests, synthetic fixtures, analysis, deployment, and documentation. BriefReady uses Next.js, React, Tailwind CSS, Zod, Vitest, Playwright and Vercel. The experimental provider is GroqCloud GPT-OSS 120B. Third-party packages retain their respective terms.
+Venuvikaas Vasudevan is the solo entrant and project owner. Codex provided substantial assistance with planning, implementation, tests, synthetic fixtures, analysis, deployment, and documentation. BriefReady uses Next.js, React, Tailwind CSS, Zod, Vitest, Playwright and Vercel. The current experimental Preview uses GroqCloud GPT-OSS 20B. Third-party packages retain their respective terms.
 
 Use synthetic or anonymized input. The browser clears in-memory requests, replies and edits on refresh. Live requests are subject to the provider’s data-handling terms and free-tier quota. [Groq data handling](https://console.groq.com/docs/your-data) · [Groq rate limits](https://console.groq.com/docs/rate-limits)
 
