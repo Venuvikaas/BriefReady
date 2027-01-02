@@ -55,7 +55,7 @@ const features: [string, RegExp][] = [
 ];
 
 const contentSubjects: typeof features = [
-  ["visual assets", /\b(?:images?|photos?|pictures?|illustrations?|portraits?|headshots?)\b/i],
+  ["visual assets", /\b(?:images?|photos?|photographs?|pictures?|illustrations?|portraits?|headshots?)\b/i],
   ["copy", /\b(?:copy|text|bios?|biograph(?:y|ies)|instructions|descriptions?|captions?|transcripts?|translations?)\b/i],
   ["branding", /\b(?:logos?|brand (?:guide|assets?)|branding)\b/i],
   ["content", /\b(?:content|materials?|assets?)\b/i],
@@ -81,6 +81,7 @@ const assetOtherObject = /\b(?:that|where|which|when|with|about|for|from|by|usin
 const project = /\b(?:websites?|(?:landing|home) page|(?:marketing|portfolio|public) site|site|web apps?|dashboards?|(?:internal|browser-based) tool|applications?)\b/i;
 const platform = /\b(?:host(?:ing|ed)?|deploy\w*|platform|technology stack|WordPress|Shopify|Webflow|intranet|Netlify|Vercel|GitHub Pages|static hosting)\b/i;
 const budget = /\b(?:budget|spending cap|cost (?:ceiling|cap|limit)|free (?:hosting )?tier|no paid (?:tools|services)|spend no more than)\b/i;
+const budgetCommitment = /^(?:(?:we|the client) (?:can|will) (?:pay|spend) (?:only |up to |at most |no more than )?|(?:cap|limit) (?:our|the|total) (?:spending|costs?) (?:at|to) )/i;
 const money = /[$₹£€]\s*[\d,.]+|\b(?:USD|INR|GBP|EUR|CAD|AUD)\s*[\d,.]+|\b[\d,.]+\s*(?:USD|INR|GBP|EUR|CAD|AUD|dollars?|pounds?|rupees?|euros?)\b/i;
 const acceptancePrefix = /^(?:we(?:['’]ll| will)? (?:accept|approve)\b.{0,28}\b(?:when|if|once)\b|for acceptance\b\s*[:,]?|(?:definition of done|acceptance criteria|success criteria)\s*:|(?:acceptance (?:means|requires|is)|(?:it )?works when|we consider it done when|done when|(?:the|this year['’]s|our) (?:acceptance )?test (?:requires|passes when|is passed when))\b)/i;
 const observable = /\b(?:display|show|save|reach|receive|find|open|load|submit|export|download|pass|send|arrive|return|redirect|render|match|filter|update|record|appear)\w*\b|\b(?:can|must|should) (?:see|view|mark|search|complete|read|retrieve|select)\b/i;
@@ -195,13 +196,13 @@ function recognized(evidence: Evidence): Claim[] {
   }
 
   if (/\b(?:can|may|are allowed to) (?:edit|manage|approve|view|read|update|change|publish|delete)\b|\bread[ -]only(?: access)?\b/i.test(text)
-    && /\b(?:admins?|staff|managers?|editors?|operators?|viewers?|leads?|users?|guests?|members?|teachers?|ushers?|everyone|contractors?|coordinators?|visitors?|librarians?|moderators?|organisers?|organizers?)\b/i.test(text)
+    && /\b(?:admins?|staff|managers?|editors?|operators?|viewers?|leads?|users?|guests?|members?|teachers?|ushers?|everyone|contractors?|coordinators?|visitors?|librarians?|moderators?|contributors?|organisers?|organizers?)\b/i.test(text)
     && !/\b(?:so|for)\b.{0,35}\b(?:can|may)\b/i.test(text)) {
     add(scopeFields("feature.auth_roles", "constraint"));
     return rows;
   }
 
-  if (budget.test(text) || /^do not use paid (?:tools|services)\b/i.test(text)) {
+  if (budget.test(text) || (budgetCommitment.test(text) && money.test(text)) || /^do not use paid (?:tools|services)\b/i.test(text)) {
     const typedValue = readMoney(text);
     const nonMonetary = /\b(?:free (?:hosting )?tier|no paid (?:tools|services)|no (?:fixed )?budget cap|budget is flexible|zero budget|do not use paid (?:tools|services))\b/i.test(text) && !money.test(text);
     add({ key: "constraints.budget", category: "constraint", modality: "stated", owner: "not_applicable", typedValue }, [], typedValue || nonMonetary ? undefined : openReason);
@@ -277,6 +278,10 @@ function recognized(evidence: Evidence): Claim[] {
   }
   const explicitlyRequired = subjects.length > 0 && /\b(?:is|are) (?:required|mandatory)|\bmust be (?:included|supported)\b/i.test(text);
   const inProduct = rows.some(({ fields }) => fields.key === "goal") && /\b(?:with|include|add|features?|without)\b/i.test(text);
+  const scopedExclusion = /^(?:please\s+)?(?:no|without|exclude|skip|omit|leave out|remove|disable|do not|don['’]t)\b/i.test(text)
+    || /^.{1,80}\b(?:is|are|will be|must be)\s+(?:excluded|out of scope|not needed|not required)\b/i.test(text)
+    || /^(?:we|i)\s+(?:do not|don['’]t|must not)\s+(?:need|want|include|add)\b/i.test(text)
+    || (inProduct && /\bwithout\b/i.test(text) && (atoms.length > 0 || scopeSubjects(text.split(/\bwithout\b/i).at(-1) ?? "").length > 0));
   const mixed = /\b(?:not only|no need to (?:exclude|omit|remove)|instead of|rather than|except|unless|apart from|currently|at present|whichever)\b/i.test(text)
     || (isExcluded && isOptional) || (isExcluded && /\b(?:and|but|or)\b.{0,30}\b(?:add|include|enable|need|keep)\b/i.test(text));
   if ((subjects.length || directs || explicitCapability) && (directs || isOptional || isExcluded || uncertain || explicitlyRequired || explicitCapability || inProduct)) {
@@ -287,7 +292,8 @@ function recognized(evidence: Evidence): Claim[] {
     const hasOtherCategory = rows.some(({ fields }) => fields.key === "design.direction") && subjects.length === 0;
     if (!onlyProduct && !hasOtherCategory) {
       const unclassified = (subjects.length === 0 && !explicitCapability && !atoms.length) || (project.test(text) && alternative);
-      const reason = mixed || alternative || unclassified ? openReason : undefined;
+      const incidentalNegation = isExcluded && !scopedExclusion && !explicitCapability;
+      const reason = mixed || alternative || unclassified || incidentalNegation ? openReason : undefined;
       if (atoms.length) {
         for (const atom of atoms) add(scopeFields("scope.features", "feature"), [atom, ...scopeSubjects(atom.replaceAll("-", " "))], reason, undefined, atom);
       } else {

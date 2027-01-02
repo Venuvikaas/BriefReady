@@ -59,4 +59,21 @@ describe("compiler extraction regressions", () => {
     ]));
     expect(rows.some(({ key, value }) => key === "scope.features" && value.includes("gallery reviews"))).toBe(false);
   });
+
+  it("does not turn incidental negation into an excluded feature", () => {
+    const source = "Staff should check the list without calling us. Online payments are out of scope. Build a site without a shopping cart.";
+    const rows = extractSourceFindings(source).findings;
+    expect(rows.filter(({ status, modality }) => status === "Confirmed" && modality === "excluded").map(({ value }) => value)).toEqual([
+      "Online payments are out of scope.", "Build a site without a shopping cart.",
+    ]);
+  });
+
+  it("preserves an explicit spending ceiling and client photograph ownership", () => {
+    const source = "We can pay up to INR 28,000. We will supply the location photographs.";
+    const rows = extractSourceFindings(source).findings;
+    expect(rows).toMatchObject([
+      { status: "Confirmed", key: "constraints.budget", typedValue: { maximumMinor: 2_800_000, minimumMinor: null } },
+      { status: "Confirmed", key: "client.content", owner: "client" },
+    ]);
+  });
 });

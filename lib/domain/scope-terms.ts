@@ -10,13 +10,13 @@ const terms = {
   "reservation-approval": "(?:staff[ -]approved|manually approved) (?:bookings?|reservations?)|(?:booking |reservation )?requests? (?:that )?staff approve",
   "online-booking": "online (?:bookings?|reservations?)|(?:bookings?|reservations?)",
   "contact-routing": "(?:contact |enquiry )?form routing|(?:submission|enquiry) delivery",
-  "client-images": "(?:client[ -]provided )?(?:images?|photos?|pictures?|headshots?)",
+  "client-images": "(?:client[ -]provided )?(?:images?|photos?|photographs?|pictures?|headshots?)",
   "blog": "blogs?",
   "calendar": "(?:events? )?calendars?|timetables?",
   "search": "(?:site )?search(?: bar| function)?",
   "map": "(?:site |location )?maps?",
   "video": "(?:embedded )?videos?|video players?",
-  "notifications": "notifications?|(?:email|sms) (?:reminders?|alerts?|updates?)",
+  "notifications": "notifications?|(?:email|sms) (?:notifications?|reminders?|alerts?|updates?)",
   "shopping-cart": "shopping carts?|shopping baskets?",
 } as const;
 
