@@ -1,4 +1,6 @@
-import { readFile } from "node:fs/promises";
+import { spawnSync } from "node:child_process";
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 
 const scenarios = [
@@ -104,7 +106,7 @@ test("requires approval for scope changes and exports only the reviewed state", 
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
 });
 
-test("compiles the restaurant scope offline and revalidates the task plan after a client reply", async ({ page, context }) => {
+test("compiles the restaurant scope offline and revalidates the task plan after a client reply", async ({ page, context }, testInfo) => {
   const network: string[] = [];
   page.on("request", (request) => { if (request.url().includes("/api/review")) network.push(request.url()); });
   await page.goto("/");
@@ -129,7 +131,8 @@ test("compiles the restaurant scope offline and revalidates the task plan after 
     page.waitForEvent("download"),
     compiler.getByRole("button", { name: "Download scope manifest" }).click(),
   ]);
-  const manifest = JSON.parse(await readFile((await manifestFile.path())!, "utf8"));
+  const manifestPath = (await manifestFile.path())!;
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   expect(manifestFile.suggestedFilename()).toBe("scope-manifest.json");
   expect(manifest.acceptanceCriteria).toHaveLength(3);
   expect(manifest.requirements.some((row: { subjects: string[]; approval: string }) => row.subjects.includes("gallery") && row.approval === "reviewed")).toBe(true);
@@ -148,6 +151,7 @@ test("compiles the restaurant scope offline and revalidates the task plan after 
     await expect(results.locator(":scope > li").filter({ has: page.getByRole("heading", { name: title, exact: true }) })).toContainText(status);
   }
   const taskReviewMs = Date.now() - start;
+  const initialPlan = await compiler.getByLabel("Proposed task plan JSON").inputValue();
   const delta = page.getByRole("region", { name: "Scope Delta" });
   await delta.getByLabel("Client follow-up").fill("Remove the gallery.");
   await delta.getByRole("button", { name: "Compare scope" }).click();
@@ -163,6 +167,15 @@ test("compiles the restaurant scope offline and revalidates the task plan after 
   await expect(results.locator(":scope > li").filter({ has: page.getByRole("heading", { name: "Build contact form", exact: true }) })).toContainText("Authorized");
   expect(network).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+
+  const planPath = testInfo.outputPath("restaurant-plan.json");
+  await writeFile(planPath, initialPlan);
+  const command = fileURLToPath(new URL("../../scripts/scope-firewall.ts", import.meta.url));
+  const cli = spawnSync(process.execPath, [command, "--json", manifestPath, planPath], { encoding: "utf8", timeout: 10_000 });
+  expect(cli.status, cli.stderr || cli.error?.message).toBe(1);
+  expect(JSON.parse(cli.stdout).results.map(({ status }: { status: string }) => status)).toEqual([
+    "Authorized", "Authorized", "Blocked", "Blocked", "Needs approval",
+  ]);
   console.log("Scripted restaurant review, approvals, exports and initial validation: " + taskReviewMs + " ms, zero model requests.");
 });
 

@@ -19,6 +19,16 @@ For experimental live review, copy `.env.example` to `.env.local`, set `BRIEFREA
 
 The app supports English website and simple web app requests up to 8,000 UTF-16 code units. Refreshing clears the workspace.
 
+## Check a task plan offline
+
+Download `scope-manifest.json` from the compiler and save the proposed plan as `task-plan.json`.
+
+```sh
+npm run scope:check -- scope-manifest.json task-plan.json
+```
+
+The command returns success only when every task is authorized. Use `--json` with `npm run --silent scope:check` for automation. [CLI usage and exit codes](docs/scope-compiler.md#scope-firewall-cli)
+
 ## Architecture
 
 ```mermaid

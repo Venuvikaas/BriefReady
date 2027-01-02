@@ -19,6 +19,25 @@ The plan uses `schemaVersion`, `manifestRevision` and `tasks`. Each task has an 
 
 The gate checks the exact structured task against the current in-tab manifest. It also checks the description for a matching action and subject, the claimed requirement IDs, the owner and approval, and applicable source exclusions. It returns Authorized, Blocked, Needs approval, Unsupported or Invalid with evidence or the unresolved condition. It supports a bounded set of common website and app subjects. Broader wording and dependencies need a reviewer's judgment. The revision digest detects content mismatches. Client attestation records the user's acknowledgement. Code review, legal review and execution of tests are separate tasks.
 
+## Scope Firewall CLI
+
+Use Node.js 24 from a source checkout with `npm ci` already complete. Download the current reviewed manifest. Copy the proposed task plan JSON from the workspace into `task-plan.json`, or use the agent's plan with the same revision and requirement IDs. Save both files as UTF-8. Run either command below.
+
+```sh
+npm run scope:check -- scope-manifest.json task-plan.json
+npm run --silent scope:check -- --json scope-manifest.json task-plan.json
+```
+
+The first command prints each task's status, source spans or attestation, and corrective step. The second writes the shared validator's JSON report to standard output for CI or agent tooling. Both run locally with no credentials or network calls.
+
+| Exit code | Meaning |
+| --- | --- |
+| `0` | Every task is Authorized. |
+| `1` | At least one task is Blocked, Needs approval, Unsupported or Invalid, or the plan refers to a stale revision. |
+| `2` | The invocation or input files are invalid, or the manifest fails validation. |
+
+After approving a Scope Delta, export the new manifest and update the plan's revision and requirement references before running the check again. Use a manifest from a review you trust. The revision digest checks file consistency without authenticating who approved the scope.
+
 ## Dependencies and acceptance
 
 The graph links review decisions and evidence to proposed planning concerns for booking, access roles and content ownership. The graph counts each affected node once. The question planner uses downstream reach as a tie-breaker after the existing decision weights. A settled client answer makes planning concerns reviewable. Builder commitments still come from the scoped ledger.

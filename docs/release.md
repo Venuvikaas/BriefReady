@@ -19,6 +19,8 @@ Public reviewer Production `dpl_6NB6PbAtAPWqXhJhFRFMwgfTk4Ww` and authenticated 
 
 Lint, type checking, 102 unit and integration tests, the production build and 18 local Edge browser tests passed. All seven reviewer browser checks also passed against the public deployment in fresh signed-out contexts and against the extracted Windows package. The package was scanned for environment files and credentials. The updated two-page submission PDF was rendered and its five link annotations were checked.
 
+The source checkout also ships the Scope Firewall CLI. It uses the browser validator on exported files, supports JSON output, and fails the check when any task needs review. The integration suite checks stale revisions, malformed files and blocked tasks. The reviewer suite feeds its downloaded manifest and browser task plan into the CLI and verifies the same decisions. The Basic Review replay matched all 24 release cases and made zero model calls. [CLI usage](scope-compiler.md#scope-firewall-cli)
+
 ## Historical hybrid Preview verification
 
 Preview deployment `dpl_JaGTuuozgaLPH2pj1nKqfkn5isc3` reached Ready at source revision `d54fe56f57bd86219d92d8d05ce10ea873a71417`, which contains the evaluated candidate `dbd85d1fa4dfede45ac4f35a9e6613b2ee1a201c`. Signed-out page and model requests returned HTTP 302 and 401. Vercel Authentication covers all deployments in the live project. The public Basic Review URL returned HTTP 200.

@@ -14,6 +14,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "scope:check": "node scripts/scope-firewall.ts",
     "eval": "node --env-file-if-exists=.env.local evaluation/run.ts"
   },
   "dependencies": {

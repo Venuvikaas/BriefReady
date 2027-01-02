@@ -1,12 +1,12 @@
-import { explicitCounts, explicitDates, flexibleTiming, rangeOrBound } from "./claim-values";
-import { deriveDecisions } from "./decisions";
-import { segmentSource, type Evidence } from "./evidence";
-import { reviewQuestions, reviewWitnesses } from "./impact-review";
-import { reviewSchema, type Decision, type Finding, type Review } from "./review";
-import { decisionCategories, type DecisionKey, type Profile } from "./schema";
-import { compareScope } from "./scope-delta";
-import { readMoney } from "./money";
-import { criterionTextSchema, currentCriteria, type CriterionEdit, type CriterionText } from "./acceptance";
+import { explicitCounts, explicitDates, flexibleTiming, rangeOrBound } from "./claim-values.ts";
+import { deriveDecisions } from "./decisions.ts";
+import { segmentSource, type Evidence } from "./evidence.ts";
+import { reviewQuestions, reviewWitnesses } from "./impact-review.ts";
+import { reviewSchema, type Decision, type Finding, type Review } from "./review.ts";
+import { decisionCategories, type DecisionKey, type Profile } from "./schema.ts";
+import { compareScope } from "./scope-delta.ts";
+import { readMoney } from "./money.ts";
+import { criterionTextSchema, currentCriteria, type CriterionEdit, type CriterionText } from "./acceptance.ts";
 
 export type FindingFields = Pick<Finding, "key" | "context" | "category" | "modality" | "owner">;
 type ArchivedFinding = { finding: Finding; reason: "edited" | "removed" | "superseded" };
