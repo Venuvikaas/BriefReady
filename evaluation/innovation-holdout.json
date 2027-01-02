@@ -1,0 +1,310 @@
+[
+  {
+    "id": "tidal-photo-club",
+    "profile": "website",
+    "request": "Build a 4-page website with a gallery and a contact form. We will provide the photographs. Do not add online payments. Design in muted green. Enquiries are expected to make it back to the person on duty.",
+    "gold": [
+      {"quote":"4-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"We will provide the photographs","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Do not add online payments","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Design in muted green","key":"design.direction","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "grain-collective",
+    "profile": "website",
+    "request": "Build a site for farmers to compare seed varieties. Add a map and a calendar. Blog is optional. Total budget is INR 35,000–45,000. Launch on 7 August. Occasionally the calendar would need to show a season that straddles a year.",
+    "gold": [
+      {"quote":"for farmers to compare seed varieties","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"Blog is optional","key":"scope.features","owner":"builder","modality":"optional"},
+      {"quote":"Total budget is INR 35,000–45,000","key":"constraints.budget","owner":"builder","modality":"required"},
+      {"quote":"Launch on 7 August","key":"deadline","owner":"builder","modality":"required","milestone":"launch"}
+    ]
+  },
+  {
+    "id": "roof-samples",
+    "profile": "website",
+    "request": "A website for architects to browse roof material samples. Add a video. Add site search. No member accounts. We will provide all product photos. Sometimes the submitted information has to travel with the sample.",
+    "gold": [
+      {"quote":"for architects to browse roof material samples","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add a video","key":"scope.features","owner":"builder","modality":"required","subject":"video"},
+      {"quote":"Add site search","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"No member accounts","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We will provide all product photos","key":"client.content","owner":"client","modality":"required"}
+    ]
+  },
+  {
+    "id": "bike-voucher",
+    "profile": "simple_app",
+    "request": "Build a web app for coordinators to issue bike-repair vouchers. Use exactly three screens. Add a calendar. Staff can edit vouchers. Visitors can view vouchers. The desk should be able to deal with a last-minute switch.",
+    "gold": [
+      {"quote":"for coordinators to issue bike-repair vouchers","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Use exactly three screens","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"Add a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"Staff can edit vouchers","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Visitors can view vouchers","key":"feature.auth_roles","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "lantern-festival",
+    "profile": "website",
+    "request": "Build a 2-page website with a calendar and a gallery. Use the supplied brand guide. Do not add checkout. Finish by 12 November. If the weather turns, the public should hear about the decision.",
+    "gold": [
+      {"quote":"2-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"Use the supplied brand guide","key":"design.direction","owner":"builder","modality":"required"},
+      {"quote":"Do not add checkout","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Finish by 12 November","key":"deadline","owner":"builder","modality":"required","milestone":"delivery"}
+    ]
+  },
+  {
+    "id": "fleet-depot",
+    "profile": "simple_app",
+    "request": "A web app for mechanics to record inspections. Include CSV downloads. The client will supply the logo and illustrations. Draft by 8 February. Handoff by 26 February. Budget is ₹52,000. Budget is ₹64,000.",
+    "gold": [
+      {"quote":"for mechanics to record inspections","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Include CSV downloads","key":"scope.features","owner":"builder","modality":"required"},
+      {"quote":"The client will supply the logo and illustrations","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Draft by 8 February","key":"deadline","owner":"builder","modality":"required","milestone":"draft"},
+      {"quote":"Handoff by 26 February","key":"deadline","owner":"builder","modality":"required","milestone":"delivery"}
+    ]
+  },
+  {
+    "id": "habitat-maps",
+    "profile": "website",
+    "request": "Create a website for park visitors to find habitat trails. Add a location map. Search is optional. No payments or user accounts. Keep the site on WordPress. A different person may end up maintaining the underlying locations.",
+    "gold": [
+      {"quote":"for park visitors to find habitat trails","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add a location map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"Search is optional","key":"scope.features","owner":"builder","modality":"optional"},
+      {"quote":"payments","key":"scope.features","owner":"not_applicable","modality":"excluded","subject":"payments"},
+      {"quote":"user accounts","key":"scope.features","owner":"not_applicable","modality":"excluded","subject":"sign-in"},
+      {"quote":"Keep the site on WordPress","key":"constraints.platform","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "matinee-seating",
+    "profile": "website",
+    "request": "Create a 5-page website with a contact form and a calendar. Route contact form submissions to the theatre inbox. We will provide the cast images. No fixed deadline. One ticket category is handled in a different way.",
+    "gold": [
+      {"quote":"5-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"Route contact form submissions to the theatre inbox","key":"feature.form_destination","owner":"builder","modality":"required"},
+      {"quote":"We will provide the cast images","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"No fixed deadline","key":"deadline","owner":"not_applicable","modality":"stated","milestone":"unspecified"}
+    ]
+  },
+  {
+    "id": "survey-stations",
+    "profile": "simple_app",
+    "request": "Build a web app for volunteers to enter harbour readings. Add a survey. Add a search bar. Review by 3 July; launch by 21 July. We can pay up to INR 20,000 for the build. We might need to undo a batch at the end of a shift.",
+    "gold": [
+      {"quote":"for volunteers to enter harbour readings","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add a survey","key":"scope.features","owner":"builder","modality":"required"},
+      {"quote":"Add a search bar","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"Review by 3 July","key":"deadline","owner":"builder","modality":"required","milestone":"review"},
+      {"quote":"launch by 21 July","key":"deadline","owner":"builder","modality":"required","milestone":"launch"},
+      {"quote":"up to INR 20,000 for the build","key":"constraints.budget","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "repair-cafe",
+    "profile": "website",
+    "request": "Build a site for visitors to find repair events. Add an enquiry form and a map. Email enquiries to the coordinator's inbox. No online payments. We will send the venue photographs. The same person may turn up with more than one item.",
+    "gold": [
+      {"quote":"for visitors to find repair events","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"an enquiry form","key":"scope.features","owner":"builder","modality":"required","subject":"enquiry-form"},
+      {"quote":"a map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"Email enquiries to the coordinator's inbox","key":"feature.form_destination","owner":"builder","modality":"required"},
+      {"quote":"No online payments","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We will send the venue photographs","key":"client.content","owner":"client","modality":"required"}
+    ]
+  },
+  {
+    "id": "kitchen-inventory",
+    "profile": "simple_app",
+    "request": "Create a dashboard for supervisors to track donated meals. Include a calendar and a search bar. Staff can edit meal records. Guests can view records. Use a #514933 background. A partner organisation needs enough information to check the handover.",
+    "gold": [
+      {"quote":"for supervisors to track donated meals","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"a search bar","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"Staff can edit meal records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Guests can view records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Use a #514933 background","key":"design.direction","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "ceramics-open-day",
+    "profile": "website",
+    "request": "Build a 6-page website with a blog and a gallery. A calendar is nice to have. Do not add a shopping cart. We provide artist photos. Use the free tier. We may have to take over at short notice.",
+    "gold": [
+      {"quote":"6-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a blog","key":"scope.features","owner":"builder","modality":"required","subject":"blog"},
+      {"quote":"a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"A calendar is nice to have","key":"scope.features","owner":"builder","modality":"optional"},
+      {"quote":"Do not add a shopping cart","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We provide artist photos","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Use the free tier","key":"constraints.budget","owner":"not_applicable","modality":"stated"}
+    ]
+  },
+  {
+    "id": "compost-exchange",
+    "profile": "website",
+    "request": "A site for neighbours to find compost drop-off points. Add a contact form and a location map. We will provide all written copy. No user login. Review by 14 September. Some locations are only valid for people who have spoken to us first.",
+    "gold": [
+      {"quote":"for neighbours to find compost drop-off points","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"a location map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"We will provide all written copy","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"No user login","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Review by 14 September","key":"deadline","owner":"builder","modality":"required","milestone":"review"}
+    ]
+  },
+  {
+    "id": "proofreading-roster",
+    "profile": "simple_app",
+    "request": "Make a dashboard for editors to track manuscripts. Add a search bar and a calendar. Editors can edit the records. Contributors can view the records. The budget is flexible. The handover should leave room for someone covering a second team.",
+    "gold": [
+      {"quote":"for editors to track manuscripts","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a search bar","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"Editors can edit the records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Contributors can view the records","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"The budget is flexible","key":"constraints.budget","owner":"not_applicable","modality":"stated"}
+    ]
+  },
+  {
+    "id": "seedling-catalogue",
+    "profile": "website",
+    "request": "Build a 7-page website with a gallery. Add a blog. No online checkout. The client will supply all plant photos. Launch date is flexible. Availability depends on how long the plants stay healthy.",
+    "gold": [
+      {"quote":"7-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"Add a blog","key":"scope.features","owner":"builder","modality":"required","subject":"blog"},
+      {"quote":"No online checkout","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"The client will supply all plant photos","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Launch date is flexible","key":"deadline","owner":"not_applicable","modality":"stated","milestone":"launch"}
+    ]
+  },
+  {
+    "id": "access-audit",
+    "profile": "simple_app",
+    "request": "Create a web app for auditors to record lift outages. Use exactly two screens. Add a calendar. Do not add online payments. Review by 25 March. Review by 30 March. Someone may enter an update on behalf of a building manager.",
+    "gold": [
+      {"quote":"for auditors to record lift outages","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Use exactly two screens","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"Add a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"Do not add online payments","key":"scope.features","owner":"not_applicable","modality":"excluded"}
+    ]
+  },
+  {
+    "id": "guesthouse-request",
+    "profile": "website",
+    "request": "Build a site for hikers to discover the guesthouse. Add a reservation request form. Do not allow instant reservations. We will provide the bedroom images. Launch on 20 August. What visitors hear back should depend on how quickly the desk can make a decision.",
+    "gold": [
+      {"quote":"for hikers to discover the guesthouse","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add a reservation request form","key":"scope.features","owner":"builder","modality":"required","subject":"booking-form"},
+      {"quote":"Do not allow instant reservations","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We will provide the bedroom images","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Launch on 20 August","key":"deadline","owner":"builder","modality":"required","milestone":"launch"}
+    ]
+  },
+  {
+    "id": "darkroom-directory",
+    "profile": "website",
+    "request": "A website for photographers to find open darkrooms. Add a gallery and a contact form. Use a brown background. Do not add billing. Delivery by 9 October. A person who arrives with an existing arrangement should get treated differently.",
+    "gold": [
+      {"quote":"for photographers to find open darkrooms","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"a contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"Use a brown background","key":"design.direction","owner":"builder","modality":"required"},
+      {"quote":"Do not add billing","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Delivery by 9 October","key":"deadline","owner":"builder","modality":"required","milestone":"delivery"}
+    ]
+  },
+  {
+    "id": "equipment-handback",
+    "profile": "simple_app",
+    "request": "Build a 3-screen web app with a calendar and search. Add CSV downloads. The client will provide the equipment photos. No fixed deadline. The final list should be enough for someone to spot any outstanding returns without phoning us.",
+    "gold": [
+      {"quote":"3-screen web app","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"search","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"Add CSV downloads","key":"scope.features","owner":"builder","modality":"required"},
+      {"quote":"The client will provide the equipment photos","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"No fixed deadline","key":"deadline","owner":"not_applicable","modality":"stated","milestone":"unspecified"}
+    ]
+  },
+  {
+    "id": "quarry-open-house",
+    "profile": "website",
+    "request": "We need a website for residents to learn about quarry visits. Add an enquiry form. Send enquiries to the visits team mailbox. Do not add visitor accounts. Budget is ₹85,000. Our visits team has a weekly cutoff after which a different person takes over.",
+    "gold": [
+      {"quote":"for residents to learn about quarry visits","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add an enquiry form","key":"scope.features","owner":"builder","modality":"required","subject":"enquiry-form"},
+      {"quote":"Send enquiries to the visits team mailbox","key":"feature.form_destination","owner":"builder","modality":"required"},
+      {"quote":"Do not add visitor accounts","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Budget is ₹85,000","key":"constraints.budget","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "museum-labels",
+    "profile": "website",
+    "request": "Build a 5-page website with a photo gallery and embedded videos. A blog is optional. The client will provide all text. Keep the site on WordPress. A small part of the material may need to disappear after the travelling exhibit finishes.",
+    "gold": [
+      {"quote":"5-page website","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a photo gallery","key":"scope.features","owner":"builder","modality":"required","subject":"gallery"},
+      {"quote":"embedded videos","key":"scope.features","owner":"builder","modality":"required","subject":"video"},
+      {"quote":"A blog is optional","key":"scope.features","owner":"builder","modality":"optional"},
+      {"quote":"The client will provide all text","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Keep the site on WordPress","key":"constraints.platform","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "freight-pallets",
+    "profile": "simple_app",
+    "request": "Make an internal tool for operators to log pallet damage. Add a search bar. Add email notifications. Staff can edit reports. Guests can view reports. No member accounts. An operator can work at two locations on the same shift.",
+    "gold": [
+      {"quote":"for operators to log pallet damage","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Add a search bar","key":"scope.features","owner":"builder","modality":"required","subject":"search"},
+      {"quote":"Add email notifications","key":"scope.features","owner":"builder","modality":"required","subject":"notifications"},
+      {"quote":"Staff can edit reports","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"Guests can view reports","key":"feature.auth_roles","owner":"builder","modality":"required"},
+      {"quote":"No member accounts","key":"scope.features","owner":"not_applicable","modality":"excluded"}
+    ]
+  },
+  {
+    "id": "tidal-pool-booklet",
+    "profile": "website",
+    "request": "Create a site for teachers to prepare for field visits. Add a location map and a calendar. No registration forms. We will supply the logo. Please write the captions. Acceptance means the map is visible before printing. One destination occasionally closes with very little notice.",
+    "gold": [
+      {"quote":"for teachers to prepare for field visits","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"a location map","key":"scope.features","owner":"builder","modality":"required","subject":"map"},
+      {"quote":"a calendar","key":"scope.features","owner":"builder","modality":"required","subject":"calendar"},
+      {"quote":"No registration forms","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"We will supply the logo","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"Please write the captions","key":"client.content","owner":"builder","modality":"required"},
+      {"quote":"the map is visible before printing","key":"acceptance","owner":"builder","modality":"required"}
+    ]
+  },
+  {
+    "id": "rowing-workshop",
+    "profile": "auto",
+    "request": "Build a website for new members to learn rowing safety. Pages: Start, Safety, Visit. Add a video and a contact form. We will provide the photographs. No online payments. Any launch date works. Some visitors arrive without having seen the instructions.",
+    "gold": [
+      {"quote":"for new members to learn rowing safety","key":"goal","owner":"not_applicable","modality":"stated"},
+      {"quote":"Pages: Start, Safety, Visit","key":"scope.pages_or_screens","owner":"builder","modality":"required"},
+      {"quote":"a video","key":"scope.features","owner":"builder","modality":"required","subject":"video"},
+      {"quote":"a contact form","key":"scope.features","owner":"builder","modality":"required","subject":"contact-form"},
+      {"quote":"We will provide the photographs","key":"client.content","owner":"client","modality":"required"},
+      {"quote":"No online payments","key":"scope.features","owner":"not_applicable","modality":"excluded"},
+      {"quote":"Any launch date works","key":"deadline","owner":"not_applicable","modality":"stated","milestone":"launch"}
+    ]
+  }
+]
