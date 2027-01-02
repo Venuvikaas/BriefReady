@@ -2,7 +2,7 @@ import { deriveQuestions } from "./decisions.ts";
 import type { Decision, Question } from "./review.ts";
 
 export type RankingMethod = "singleton" | "static" | "greedy";
-type RankedQuestion = { question: Question; newCoverage: string[]; gain: number };
+type RankedQuestion = { question: Question; newCoverage: string[]; gain: number; downstream: number };
 
 function candidatePool(decisions: readonly Decision[], method: RankingMethod, specific?: ReadonlyMap<string, string>): Question[] {
   const questions = deriveQuestions(decisions).map((question) => ({
@@ -27,7 +27,8 @@ function candidatePool(decisions: readonly Decision[], method: RankingMethod, sp
   return questions;
 }
 
-export function planQuestions(decisions: readonly Decision[], method: RankingMethod = "greedy", edits: Readonly<Record<string, string>> = {}, specific?: ReadonlyMap<string, string>) {
+export function planQuestions(decisions: readonly Decision[], method: RankingMethod = "greedy", edits: Readonly<Record<string, string>> = {},
+  specific?: ReadonlyMap<string, string>, impact?: ReadonlyMap<string, readonly string[]>) {
   const weights = new Map(decisions.filter(({ status, applicability }) => status !== "Confirmed" && applicability !== "not_applicable")
     .map(({ id, weight }) => [id, weight]));
   const uncovered = new Set(weights.keys());
@@ -35,18 +36,19 @@ export function planQuestions(decisions: readonly Decision[], method: RankingMet
   const selected: RankedQuestion[] = [];
   const remaining = new Map(candidates.map((question) => [question.id, question]));
   const weight = (id: string) => weights.get(id) ?? 0;
+  const affected = (ids: string[]) => new Set(ids.flatMap((id) => impact?.get(id) ?? [])).size;
 
   const edited = (question: Question): Question => edits[question.id]
     ? { ...question, text: edits[question.id], covers: [], origin: "custom", coverageVerified: false } : question;
   const push = (question: Question) => {
     const newCoverage = question.covers.filter((id) => uncovered.has(id));
     for (const id of newCoverage) uncovered.delete(id);
-    selected.push({ question, newCoverage, gain: newCoverage.reduce((sum, id) => sum + weight(id), 0) });
+    selected.push({ question, newCoverage, gain: newCoverage.reduce((sum, id) => sum + weight(id), 0), downstream: affected(newCoverage) });
     remaining.delete(question.id);
   };
 
   if (Object.keys(edits).length > 0) {
-    const original = planQuestions(decisions, method, {}, specific).selected;
+    const original = planQuestions(decisions, method, {}, specific, impact).selected;
     for (const { question } of original) {
       if (edits[question.id]) push(edited(question));
     }
@@ -56,9 +58,9 @@ export function planQuestions(decisions: readonly Decision[], method: RankingMet
   while (selected.length < 5 && remaining.size > 0) {
     const ordered = [...remaining.values()].map(edited).map((question) => {
       const covered = question.covers.filter((id) => uncovered.has(id));
-      return { question, gain: covered.reduce((sum, id) => sum + weight(id), 0), critical: covered.filter((id) => weight(id) === 3).length };
+      return { question, gain: covered.reduce((sum, id) => sum + weight(id), 0), critical: covered.filter((id) => weight(id) === 3).length, downstream: affected(covered) };
     });
-    ordered.sort((a, b) => method === "greedy" ? b.gain - a.gain || b.critical - a.critical
+    ordered.sort((a, b) => method === "greedy" ? b.gain - a.gain || b.critical - a.critical || b.downstream - a.downstream
       || a.question.text.length - b.question.text.length || a.question.id.localeCompare(b.question.id)
       : priority(b.question) - priority(a.question) || a.question.id.localeCompare(b.question.id));
     const next = ordered[0];

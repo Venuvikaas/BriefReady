@@ -1,4 +1,5 @@
 import type { Decision, Finding, Question } from "./review";
+import { supersededBudgetReason } from "./money.ts";
 import type { DecisionKey, Profile } from "./schema";
 
 const registry = {
@@ -90,7 +91,8 @@ function sufficient(key: DecisionKey, rows: Finding[]): boolean {
 
 export function deriveDecisions(profile: Profile, findings: readonly Finding[], mode: "full" | "basic"): Decision[] {
   return applicableKeys(profile, findings).flatMap((key) => {
-    const candidates = findings.filter((finding) => finding.key === key);
+    const candidates = findings.filter((finding) => finding.key === key
+      && !(key === "constraints.budget" && finding.provenance.kind === "rule_source" && finding.reason === supersededBudgetReason));
     const milestones = key === "deadline" && candidates.length
       ? [...new Set(candidates.map(({ context }) => context.milestone))]
       : ["unspecified"] as const;

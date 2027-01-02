@@ -7,6 +7,11 @@ import type { Question } from "@/lib/domain/review";
 import { profileSchema } from "@/lib/domain/schema";
 import { AnswerEditor, FindingEditor } from "./finding-editor";
 import { ScopeDeltaEditor } from "./scope-delta-editor";
+import { ScopeCompilerPanel } from "./scope-compiler-panel";
+import { buildDependencyGraph } from "@/lib/domain/dependency-graph";
+import { isTaskSubject, taskSubjectLabels } from "@/lib/domain/scope-terms";
+import { DependencyGraphPanel } from "./dependency-graph-panel";
+import { downloadText } from "./download";
 
 const profiles = { general: "General", website: "Website", simple_app: "Simple web app" };
 
@@ -82,6 +87,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
   const blockers = open.filter(({ weight }) => weight === 3).length;
   const ignored = review.decisions.filter(({ applicability }) => applicability === "not_applicable");
   const questionPlan = reviewQuestions(review, session.questionEdits);
+  const graph = buildDependencyGraph(review, session.scopeApprovals);
   const selectedQuestions = questionPlan.selected.map(({ question }) => question);
   const decisionLabels = new Map(review.decisions.map(({ id, label }) => [id, label]));
   const settled = review.decisions.filter((decision) => decision.status === "Confirmed"
@@ -93,12 +99,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
   const questions = formatQuestions(review, selectedQuestions);
 
   function download() {
-    const url = URL.createObjectURL(new Blob([formatMarkdown(review, selectedQuestions)], { type: "text/markdown;charset=utf-8" }));
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = "briefready-scope-review.md";
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    downloadText("briefready-scope-review.md", formatMarkdown(review, selectedQuestions), "text/markdown;charset=utf-8");
   }
 
   return (
@@ -147,7 +148,8 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
               <ul className="space-y-2">
                 {findings.map((finding) => (
                   <li key={finding.id} className="rounded-lg border border-line p-3">
-                    <p className="text-xs font-semibold capitalize text-muted">{finding.category} · {finding.modality}</p>
+                    <p className="text-xs font-semibold capitalize text-muted">{finding.context.subject && isTaskSubject(finding.context.subject)
+                      ? taskSubjectLabels[finding.context.subject] : finding.category} · {finding.modality}</p>
                     <blockquote className="my-1 text-sm whitespace-pre-wrap wrap-anywhere">{finding.value}</blockquote>
                     <p className="text-xs font-medium">{provenanceLabel(finding)}</p>
                     <p className="mt-1 text-xs text-muted">{finding.reason}</p>
@@ -201,6 +203,7 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
         </li>)}</ul>}
       </section>
       <ScopeDeltaEditor session={session} dispatch={dispatch} />
+      <ScopeCompilerPanel session={session} dispatch={dispatch} />
       {session.history.length > 0 && <details className="mt-4 rounded-lg border border-line p-3 text-sm">
         <summary className="cursor-pointer font-medium">Previous findings ({session.history.length})</summary>
         <ul className="mt-2 space-y-2">{session.history.map(({ finding, reason }) => <li key={finding.id}>
@@ -228,12 +231,14 @@ export function ReviewResults({ session, dispatch, getSelection, showEvidence, r
           </div>
         </details>)}
       </section>}
+      <DependencyGraphPanel graph={graph} />
       <section className="mt-6 border-t border-line pt-4" aria-label="Edit clarification questions">
         <h3 className="font-semibold">Clarification questions</h3>
         {questionPlan.uncoveredCritical.length > 0 && <p className="mt-2 rounded-lg bg-amber-50 p-3 text-sm text-amber-950"><strong>Blockers still uncovered</strong> · {questionPlan.uncoveredCritical.map((id) => decisionLabels.get(id)).join(", ")}</p>}
         <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm">
-          {questionPlan.selected.map(({ question, newCoverage, gain }, index) => <QuestionForm key={question.id} question={question} index={index} dispatch={dispatch}
-            coverage={newCoverage.length ? `Clarifies ${newCoverage.map((id) => decisionLabels.get(id)).join(", ")}. Priority weight ${gain}.` : undefined} />)}
+          {questionPlan.selected.map(({ question, newCoverage, gain, downstream }, index) => <QuestionForm key={question.id} question={question} index={index} dispatch={dispatch}
+            coverage={newCoverage.length ? ["Clarifies " + newCoverage.map((id) => decisionLabels.get(id)).join(", ") + ".", "Priority weight " + gain + ".",
+              downstream ? "Affects " + downstream + " planning concerns." : ""].filter(Boolean).join(" ") : undefined} />)}
         </ol>
         {questionPlan.remaining.length > 0 && <details className="mt-3 text-sm">
           <summary className="cursor-pointer font-medium">More questions ({questionPlan.remaining.length})</summary>

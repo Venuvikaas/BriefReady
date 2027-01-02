@@ -4,7 +4,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import { parseArgs } from "node:util";
 import { z } from "zod";
 import { createBasicReview } from "../lib/domain/basic-review.ts";
-import { reviewResponseSchema, type Finding } from "../lib/domain/review.ts";
+import { buildDependencyGraph, dependencyImpact } from "../lib/domain/dependency-graph.ts";
+import { planQuestions } from "../lib/domain/question-coverage.ts";
+import { reviewResponseSchema, type Finding, type Question } from "../lib/domain/review.ts";
 import { BASIC_RULE_VERSION, candidateSchema, HYBRID_RULE_VERSION, reviewRequestSchema } from "../lib/domain/schema.ts";
 import { HYBRID_PROMPT_VERSION } from "../lib/server/prompt.ts";
 import { extractCandidates, FREE_PREVIEW_MODEL, PREVIEW_COMPLETION_TOKENS, PROVIDER_TIMEOUT_MS, type ProviderResult } from "../lib/server/provider.ts";
@@ -17,6 +19,7 @@ const factSchema = z.strictObject({
   owner: candidateSchema.shape.ownerHint,
   modality: candidateSchema.shape.modalityHint.exclude(["uncertain"]),
   milestone: candidateSchema.shape.contextHint.shape.milestone.optional(),
+  subject: z.string().min(1).optional(),
 });
 const caseSchema = reviewRequestSchema.extend({ id: z.string().min(1), gold: z.array(factSchema) });
 const splitSchema = z.array(caseSchema).min(1).superRefine((cases, context) => {
@@ -50,9 +53,11 @@ function score(fixture: Case, labels: ReturnType<typeof labelSpans>, findings: r
     const matches = labels.flatMap((label, index) =>
       exact && finding.key === label.key && finding.owner === label.owner && finding.modality === label.modality
       && (!label.milestone || finding.context.milestone === label.milestone)
+      && (!label.subject || finding.context.subject === label.subject)
       && spans.some(({ start, end }) => start <= label.start && end >= label.end) ? [index] : []);
     return {
       id: finding.id, key: finding.key, owner: finding.owner, modality: finding.modality, milestone: finding.context.milestone,
+      subject: finding.context.subject,
       value: finding.value, spans, exact, matches,
     };
   });
@@ -133,19 +138,51 @@ async function liveReview(fixture: Case) {
     : result.review.meta.analysisStatus === "partial" ? "partial" : "full";
   return { outcome, reason: result.ok ? result.meta.reasonCode : result.error.code, requests, usage,
     durationMs: Math.round(performance.now() - start), remainingTokens,
-    findings: result.ok && result.review.mode === "full" ? result.review.findings : [] };
+    findings: result.ok && result.review.mode === "full" ? result.review.findings : [],
+    questions: result.ok && result.review.mode === "full" ? result.review.questions : [] };
 }
 
-const rows = [];
+function proposalEvidence(findings: readonly Finding[]) {
+  return findings.flatMap(({ id, key, context, status, provenance }) => provenance.kind === "machine_source"
+    ? [{ id, key, milestone: context.milestone, status, spans: provenance.spans }] : []);
+}
+
+function compareRanking(review: ReturnType<typeof createBasicReview>) {
+  const specific = new Map(review.witnesses.flatMap((witness) => witness.impact ? [[witness.decisionId, witness.impact.question] as const] : []));
+  const impact = dependencyImpact(buildDependencyGraph(review));
+  const measure = (ranked: ReturnType<typeof planQuestions>) => {
+    const ids = new Set(ranked.selected.flatMap(({ newCoverage }) => newCoverage));
+    return { questionIds: ranked.selected.map(({ question }) => question.id),
+      weight: ranked.selected.reduce((total, { gain }) => total + gain, 0),
+      uncovered: ranked.uncoveredCritical.length,
+      planningConcerns: new Set([...ids].flatMap((id) => impact.get(id) ?? [])).size };
+  };
+  return { previous: measure(planQuestions(review.decisions, "greedy", {}, specific)),
+    graphAware: measure(planQuestions(review.decisions, "greedy", {}, specific, impact)) };
+}
+
+type HybridScore = ReturnType<typeof score> & {
+  outcome: Outcome;
+  reason?: string;
+  requests: number;
+  durationMs?: number;
+  usage?: Usage;
+  proposals: ReturnType<typeof proposalEvidence>;
+  addedQuestions: Question[];
+};
+const rows: { id: string; local: ReturnType<typeof score>; hybrid?: HybridScore; ranking: ReturnType<typeof compareRanking> }[] = [];
 let stopped = false;
 let nextPace = pace;
 for (const [index, fixture] of cases.entries()) {
-  const local = score(fixture, gold[index], createBasicReview(fixture.request, fixture.profile, "Local evaluation.").findings);
+  const basic = createBasicReview(fixture.request, fixture.profile, "Local evaluation.");
+  const local = score(fixture, gold[index], basic.findings);
   const load = !values.live || stopped ? undefined : await liveReview(fixture);
   const checked = values.live ? score(fixture, gold[index], load?.findings ?? []) : undefined;
   const hybrid = checked && { ...checked, outcome: load?.outcome ?? "failure", reason: load?.reason ?? (stopped ? "NOT_ATTEMPTED" : undefined),
-    requests: load?.requests ?? 0, durationMs: load?.durationMs, usage: load?.usage };
-  const row = { id: fixture.id, local, hybrid };
+    requests: load?.requests ?? 0, durationMs: load?.durationMs, usage: load?.usage,
+    proposals: proposalEvidence(load?.findings ?? []),
+    addedQuestions: (load?.questions ?? []).filter((question) => !basic.questions.some((local) => local.id === question.id && local.text === question.text)) };
+  const row = { id: fixture.id, local, hybrid, ranking: compareRanking(basic) };
   rows.push(row);
   if (load) {
     console.log(fixture.id, load.outcome, load.reason ?? "", String(load.durationMs) + " ms");
@@ -176,6 +213,13 @@ const summary = {
   deadlineMs: PROVIDER_TIMEOUT_MS, completionCap: PREVIEW_COMPLETION_TOKENS, reasoningEffort: "medium",
   provenance: "AI-authored synthetic fixtures and exact-label scoring",
   strictGate, modelCalls, local, hybrid, outcomes, tokens, allAttemptMs: percentiles(attemptMs), fullMs: percentiles(fullMs),
+  proposalCandidates: hybridRows.reduce((sum, row) => sum + row.proposals.length, 0),
+  additionalQuestionCandidates: hybridRows.reduce((sum, row) => sum + row.addedQuestions.length, 0),
+  ranking: Object.fromEntries((["previous", "graphAware"] as const).map((method) => [method, {
+    coveredWeight: rows.reduce((sum, row) => sum + row.ranking[method].weight, 0),
+    uncoveredCritical: rows.reduce((sum, row) => sum + row.ranking[method].uncovered, 0),
+    planningConcerns: rows.reduce((sum, row) => sum + row.ranking[method].planningConcerns, 0),
+  }])),
 };
 await writeFile(prefix + ".json", JSON.stringify({ summary, cases: rows }, null, 2) + "\n");
 console.log(JSON.stringify(summary, null, 2));

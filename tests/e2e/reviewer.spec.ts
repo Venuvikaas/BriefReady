@@ -35,6 +35,10 @@ for (const scenario of scenarios) {
     await page.getByLabel("Project type", { exact: true }).selectOption(scenario.profile);
     await context.setOffline(true);
     await page.getByRole("button", { name: "Basic Review", exact: true }).click();
+    const graph = page.getByRole("region", { name: "Scope dependency graph" });
+    const graphTitle = scenario.name === "booking" ? "Booking mechanism" : scenario.name === "sign-in" ? "Access roles" : undefined;
+    const graphCard = graphTitle ? graph.locator("article").filter({ has: page.getByRole("heading", { name: graphTitle, exact: true }) }) : undefined;
+    if (graphCard) await expect(graphCard).toContainText("4 planning concerns await an answer");
     const card = page.getByLabel("Ambiguity witnesses").locator("details").filter({ hasText: scenario.choice });
     await expect(card).toContainText(scenario.quote);
     await expect(card).toContainText(scenario.speculative);
@@ -54,6 +58,7 @@ for (const scenario of scenarios) {
     await answer.getByRole("button", { name: "Save client answer" }).click();
     await expect(card).toHaveCount(0);
     await expect(page.getByLabel("Resolved after client answer")).toBeVisible();
+    if (graphCard) await expect(graphCard).toContainText("planning concerns ready to review");
     await expect(page.getByLabel("Questions to send")).not.toContainText(scenario.removedQuestion);
     await expect(checklist).toContainText(scenario.answer);
     expect(requests).toEqual([]);
@@ -97,6 +102,91 @@ test("requires approval for scope changes and exports only the reviewed state", 
   await expect(page.getByRole("heading", { name: "Review a client request" })).toBeHidden();
   const pdf = await page.pdf({ path: testInfo.outputPath("briefready-scope-review.pdf"), format: "A4" });
   expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
+});
+
+test("compiles the restaurant scope offline and revalidates the task plan after a client reply", async ({ page, context }) => {
+  const network: string[] = [];
+  page.on("request", (request) => { if (request.url().includes("/api/review")) network.push(request.url()); });
+  await page.goto("/");
+  await expect(page.getByText("Local Basic Review", { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 375, height: 780 });
+  await page.getByText("More synthetic examples", { exact: true }).click();
+  await page.getByRole("button", { name: "Restaurant scope", exact: true }).click();
+  await context.setOffline(true);
+  const start = Date.now();
+  await page.getByRole("button", { name: "Basic Review", exact: true }).click();
+  const compiler = page.getByRole("region", { name: "Scope Compiler and Firewall" });
+  await expect(compiler.getByRole("button", { name: "Download scope manifest" })).toBeEnabled();
+  for (const subject of ["Contact form", "Gallery", "Online payments", "Client images"]) {
+    await compiler.getByLabel("Approve " + subject + " for scope", { exact: true }).check();
+  }
+  await compiler.getByText("Acceptance criteria (0 approved)", { exact: true }).click();
+  for (const name of ["Form availability", "Gallery contents", "Payments exclusion"]) {
+    await compiler.getByRole("form", { name, exact: true }).getByRole("button", { name: "Approve test", exact: true }).click();
+  }
+  await compiler.getByRole("form", { name: "Client-provided images", exact: true }).getByRole("button", { name: "Reject test" }).click();
+  const [manifestFile] = await Promise.all([
+    page.waitForEvent("download"),
+    compiler.getByRole("button", { name: "Download scope manifest" }).click(),
+  ]);
+  const manifest = JSON.parse(await readFile((await manifestFile.path())!, "utf8"));
+  expect(manifestFile.suggestedFilename()).toBe("scope-manifest.json");
+  expect(manifest.acceptanceCriteria).toHaveLength(3);
+  expect(manifest.requirements.some((row: { subjects: string[]; approval: string }) => row.subjects.includes("gallery") && row.approval === "reviewed")).toBe(true);
+  const [checklistFile] = await Promise.all([
+    page.waitForEvent("download"),
+    compiler.getByRole("button", { name: "Download acceptance checklist" }).click(),
+  ]);
+  const checklist = await readFile((await checklistFile.path())!, "utf8");
+  expect(checklist).toContain("cannot initiate or complete an online payment");
+  expect(checklist).not.toContain("supplied assets");
+  await compiler.getByRole("button", { name: "Load restaurant task plan" }).click();
+  await compiler.getByRole("button", { name: "Validate task plan" }).click();
+  const results = compiler.getByLabel("Task validation results");
+  for (const [title, status] of [["Build contact form", "Authorized"], ["Create gallery", "Authorized"], ["Integrate Stripe payments", "Blocked"],
+    ["Implement user login", "Blocked"], ["Build admin dashboard", "Needs approval"]]) {
+    await expect(results.locator(":scope > li").filter({ has: page.getByRole("heading", { name: title, exact: true }) })).toContainText(status);
+  }
+  const taskReviewMs = Date.now() - start;
+  const delta = page.getByRole("region", { name: "Scope Delta" });
+  await delta.getByLabel("Client follow-up").fill("Remove the gallery.");
+  await delta.getByRole("button", { name: "Compare scope" }).click();
+  await delta.getByLabel("I attest that this is wording from the client.", { exact: false }).check();
+  await delta.getByRole("button", { name: "Approve this change" }).click();
+  await expect(compiler.getByText("Scope changed. Use the current revision and validate the plan again.")).toBeVisible();
+  await expect(compiler.getByText("stale", { exact: true })).toBeVisible();
+  await compiler.getByRole("button", { name: "Validate task plan" }).click();
+  await expect(compiler.getByRole("alert")).toHaveText("The proposed plan refers to a different scope revision.");
+  await compiler.getByRole("button", { name: "Use current revision" }).click();
+  await compiler.getByRole("button", { name: "Validate task plan" }).click();
+  await expect(results.locator(":scope > li").filter({ has: page.getByRole("heading", { name: "Create gallery", exact: true }) })).toContainText("Blocked");
+  await expect(results.locator(":scope > li").filter({ has: page.getByRole("heading", { name: "Build contact form", exact: true }) })).toContainText("Authorized");
+  expect(network).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(375);
+  console.log("Scripted restaurant review, approvals, exports and initial validation: " + taskReviewMs + " ms, zero model requests.");
+});
+
+test("recomputes content dependencies and runs the real mutation lab offline", async ({ page, context }) => {
+  await page.goto("/");
+  await page.getByRole("textbox", { name: "Client request" }).fill("Build a florist website. We will supply the logo.");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Basic Review", exact: true }).click();
+  const graph = page.getByRole("region", { name: "Scope dependency graph" });
+  const card = graph.locator("article").filter({ hasText: "Content ownership" });
+  await expect(card).toContainText("4 planning concerns await an answer");
+  const decision = page.getByLabel("Open decisions").getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Client content", exact: true }) });
+  await decision.getByRole("button", { name: "Record client answer" }).click();
+  const answer = page.getByRole("form", { name: "Attest client answer" });
+  await answer.getByLabel("Client answer", { exact: true }).fill("We will provide all copy and images by 3 March.");
+  await answer.getByLabel("I received this answer from the client.").check();
+  await answer.getByLabel("This answer settles the decision.").check();
+  await answer.getByLabel("Use the answer in place", { exact: false }).check();
+  await answer.getByRole("button", { name: "Save client answer" }).click();
+  await expect(card).toContainText("planning concerns ready to review");
+  await expect(page.getByLabel("Builder checklist")).not.toContainText("Asset handover");
+  await page.getByText("Adversarial verification lab", { exact: true }).click();
+  await page.getByRole("button", { name: "Run local verification" }).click();
+  await expect(page.getByText("8 of 8 passed", { exact: true })).toBeVisible();
 });
 
 test("the public deployment rejects model calls before reviewing input", async ({ request }) => {

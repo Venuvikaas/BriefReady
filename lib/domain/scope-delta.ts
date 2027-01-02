@@ -1,19 +1,27 @@
 import type { Finding } from "./review.ts";
 import { extractSourceFindings, scopeSubjects } from "./source-claims.ts";
+import { featureObjects, isTaskSubject } from "./scope-terms.ts";
 
 export type Delta = { finding: Finding; previous: Finding[]; change: "Added" | "Removed" | "Changed" | "Unchanged" | "Conflict" | "Clarified"; approvable: boolean };
 
 function deltaSubjects(finding: Finding) {
+  if (finding.context.subject) return [finding.context.subject];
   const subjects = scopeSubjects(finding.value, finding.key);
   const forms = [...finding.value.matchAll(/\b(contact|enquiry|inquiry|signup|registration|request|application|feedback|booking|reservation|intake) forms?\b/gi)]
-    .map(([, form]) => "form:" + form.toLowerCase().replace(/^inquiry$/, "enquiry").replace(/^reservation$/, "booking"));
+    .map(([, form]) => form.toLowerCase().replace(/^inquiry$/, "enquiry").replace(/^reservation$/, "booking") + "-form");
   if (!forms.length || finding.key !== "scope.features") return subjects;
-  return [...subjects.filter((subject) => subject !== "forms" && (subject !== "booking" || !forms.includes("form:booking"))), ...forms];
+  return [...subjects.filter((subject) => subject !== "forms" && (subject !== "booking" || !forms.includes("booking-form"))), ...forms];
 }
 
 function sameSubject(before: Finding, after: Finding) {
   if (before.key !== after.key) return false;
   if (after.key === "deadline") return before.context.milestone === after.context.milestone;
+  if (after.key === "constraints.budget") {
+    const a = before.typedValue;
+    const b = after.typedValue;
+    if (a?.kind === "money" && b?.kind === "money") return a.scope === b.scope && a.currency === b.currency;
+    return a?.kind !== "money" && b?.kind !== "money";
+  }
   if (after.key === "scope.features" || after.key === "client.content") {
     const subjects = deltaSubjects(after);
     const old = deltaSubjects(before);
@@ -24,6 +32,10 @@ function sameSubject(before: Finding, after: Finding) {
 }
 
 function meaning(finding: Finding) {
+  const subject = finding.context.subject;
+  if (finding.key === "scope.features" && subject && isTaskSubject(subject) && featureObjects(finding.value).includes(subject)) {
+    return subject + ":" + (/\b(?:stripe|paypal)\b/i.exec(finding.value)?.[0].toLowerCase() ?? "");
+  }
   if (finding.typedValue?.kind === "flexible_timing") return "flexible";
   if (finding.typedValue && finding.typedValue.kind !== "text") return JSON.stringify(finding.typedValue);
   return finding.value.toLowerCase()

@@ -1,4 +1,5 @@
 import { planQuestions } from "./question-coverage.ts";
+import { buildDependencyGraph, dependencyImpact } from "./dependency-graph.ts";
 import type { Review, Witness } from "./review.ts";
 import { BASIC_RULE_VERSION, HYBRID_RULE_VERSION, RELEASE_RULE_VERSION } from "./schema.ts";
 import { deriveWitnesses } from "./witnesses.ts";
@@ -78,8 +79,9 @@ export function reviewWitnesses(review: Pick<Review, "source" | "decisions" | "f
   return [...cards.values()].sort((a, b) => Number(Boolean(b.impact)) - Number(Boolean(a.impact))).slice(0, 8);
 }
 
-export function reviewQuestions(review: Pick<Review, "decisions" | "meta" | "witnesses">, edits: Readonly<Record<string, string>> = {}) {
+export function reviewQuestions(review: Pick<Review, "decisions" | "meta" | "witnesses"> & Partial<Pick<Review, "findings">>, edits: Readonly<Record<string, string>> = {}) {
   const enhanced = usesImpact(review.meta.ruleVersion);
   const specific = new Map(review.witnesses.flatMap((witness) => witness.impact ? [[witness.decisionId, witness.impact.question] as const] : []));
-  return planQuestions(review.decisions, "greedy", edits, enhanced ? specific : undefined);
+  const downstream = enhanced && review.findings ? dependencyImpact(buildDependencyGraph({ ...review, findings: review.findings })) : undefined;
+  return planQuestions(review.decisions, "greedy", edits, enhanced ? specific : undefined, downstream);
 }

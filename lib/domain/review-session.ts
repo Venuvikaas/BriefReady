@@ -5,6 +5,8 @@ import { reviewQuestions, reviewWitnesses } from "./impact-review";
 import { reviewSchema, type Decision, type Finding, type Review } from "./review";
 import { decisionCategories, type DecisionKey, type Profile } from "./schema";
 import { compareScope } from "./scope-delta";
+import { readMoney } from "./money";
+import { criterionTextSchema, currentCriteria, type CriterionEdit, type CriterionText } from "./acceptance";
 
 export type FindingFields = Pick<Finding, "key" | "context" | "category" | "modality" | "owner">;
 type ArchivedFinding = { finding: Finding; reason: "edited" | "removed" | "superseded" };
@@ -17,6 +19,8 @@ export type ReviewSession = {
   ignoredDecisions: string[];
   questionEdits: Record<string, string>;
   followUps: NonNullable<Review["followUps"]>;
+  scopeApprovals: string[];
+  criterionEdits: Record<string, CriterionEdit>;
   dirty: boolean;
 };
 
@@ -28,6 +32,8 @@ type Action =
   | { type: "question"; id: string; text: string }
   | { type: "remove"; id: string }
   | { type: "save"; replaces?: string; finding: Finding }
+  | { type: "scope_approval"; id: string }
+  | { type: "acceptance_criterion"; id: string; basis: string; status: "approved" | "rejected"; text: CriterionText }
   | { type: "approve_delta"; id: string; document: { id: string; source: string }; expected: string[] }
   | { type: "answer"; finding: Finding };
 
@@ -42,7 +48,8 @@ export function fieldsForDecision(decision: Pick<Decision, "key" | "context">): 
 export const decisionId = (key: DecisionKey, context: Finding["context"]) => key === "deadline" ? `${key}:${context.milestone}` : key;
 
 export function startSession(original: Review): ReviewSession {
-  return { original, profile: original.profile, findings: original.findings, history: [], ignoredDecisions: [], questionEdits: {}, followUps: original.followUps ?? [], dirty: false };
+  return { original, profile: original.profile, findings: original.findings, history: [], ignoredDecisions: [], questionEdits: {},
+    followUps: original.followUps ?? [], scopeApprovals: [], criterionEdits: {}, dirty: false };
 }
 
 export function projectReview(session: ReviewSession): Review {
@@ -101,6 +108,21 @@ export function reduceSession(session: ReviewSession | null, action: Action): Re
       const replaces = action.replaces ?? matched?.id;
       return updateFindings(session, finding, replaces ? [replaces] : [], "edited");
     }
+    case "scope_approval": {
+      if (!session.findings.some(({ id, status, provenance }) => id === action.id && status === "Confirmed" && provenance.kind === "rule_source")) return session;
+      const scopeApprovals = session.scopeApprovals.includes(action.id) ? session.scopeApprovals.filter((id) => id !== action.id) : [...session.scopeApprovals, action.id];
+      return { ...session, scopeApprovals, dirty: true };
+    }
+    case "acceptance_criterion": {
+      const entry = currentCriteria(session.findings, session.scopeApprovals, session.criterionEdits).find(({ id }) => id === action.id);
+      const text = criterionTextSchema.safeParse(action.text);
+      if (!entry?.current || entry.basis !== action.basis || !text.success || (action.status === "approved" && !entry.canApprove)
+        || (!session.criterionEdits[action.id] && Object.keys(session.criterionEdits).length >= 120)) return session;
+      return { ...session, dirty: true, criterionEdits: { ...session.criterionEdits, [action.id]: {
+        id: entry.id, template: entry.template, findingId: entry.findingId, dependencyIds: entry.dependencyIds,
+        title: entry.title, text: text.data, question: entry.question, basis: entry.basis, status: action.status,
+      } } };
+    }
     case "remove":
       return updateFindings(session, undefined, [action.id], "removed");
     case "approve_delta": {
@@ -142,7 +164,7 @@ function updateFindings(session: ReviewSession, next: Finding | undefined, affec
   if (next) findings.push(next);
   const history = [...session.history, ...previous.filter(({ provenance }) => provenance.kind !== "user_draft")
     .map((finding) => ({ finding, reason }))];
-  const updated = pruneQuestionEdits({ ...session, findings, history, dirty: true });
+  const updated = pruneQuestionEdits({ ...session, findings, history, scopeApprovals: session.scopeApprovals.filter((id) => !affected.includes(id)), dirty: true });
   return reviewSchema.safeParse(projectReview(updated)).success ? updated : unchanged;
 }
 
@@ -159,6 +181,7 @@ function scopeModality(key: DecisionKey, text: string) {
 }
 
 function typedFromText(key: DecisionKey, text: string): Finding["typedValue"] {
+  if (key === "constraints.budget") return readMoney(text);
   if (key === "deadline") {
     const dates = explicitDates(text);
     if (dates.length === 1 && !flexibleTiming.test(text)) return dates[0];

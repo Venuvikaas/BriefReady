@@ -1,4 +1,5 @@
 import type { Finding, Question, Review } from "./review";
+import { isTaskSubject, taskSubjectLabels } from "./scope-terms";
 
 const labels: Record<Finding["provenance"]["kind"], string> = {
   machine_source: "Original request, automated suggestion", rule_source: "Original request, source rule", user_source: "Original request, user-selected quote",
@@ -8,8 +9,10 @@ const labels: Record<Finding["provenance"]["kind"], string> = {
 export const provenanceLabel = (finding: Finding) => finding.provenance.kind === "client_attested" && finding.provenance.followUp
   ? "Client follow-up, attested by user" : labels[finding.provenance.kind];
 
-function line(finding: Finding, prefix = "-") {
-  return `${prefix} [${finding.modality}] ${finding.value} (${provenanceLabel(finding)})`;
+function line(finding: Finding, prefix = "-", shared = false) {
+  const subject = finding.context.subject;
+  const topic = shared && subject && isTaskSubject(subject) ? taskSubjectLabels[subject] + " · " : "";
+  return `${prefix} [${finding.modality}] ${topic}${finding.value} (${provenanceLabel(finding)})`;
 }
 
 function heading(review: Review) {
@@ -40,7 +43,7 @@ export function formatDraft(review: Review) {
   const sections = groups.flatMap(([title, rows]) => {
     const newRows = rows.filter(({ id }) => !seen.has(id));
     for (const row of newRows) seen.add(row.id);
-    return newRows.length ? ["", title, ...newRows.map((row) => line(row))] : [];
+    return newRows.length ? ["", title, ...newRows.map((row) => line(row, "-", newRows.some((other) => other.id !== row.id && other.value === row.value)))] : [];
   });
   const other = confirmed.filter(({ id }) => !seen.has(id));
   const open = unresolved(review);
@@ -56,7 +59,7 @@ export function formatChecklist(review: Review) {
   const tasks = review.findings.filter(({ status, modality, category, owner }) => status === "Confirmed"
     && modality === "required" && owner === "builder" && ["deliverable", "feature", "responsibility", "content"].includes(category));
   return ["Builder checklist", ...heading(review), "",
-    ...(tasks.length ? tasks.map((row) => line(row, "[ ]")) : ["No confirmed required builder tasks from this review."]),
+    ...(tasks.length ? tasks.map((row) => line(row, "[ ]", tasks.some((other) => other.id !== row.id && other.value === row.value))) : ["No confirmed required builder tasks from this review."]),
   ].join("\n");
 }
 

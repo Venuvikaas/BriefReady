@@ -3,10 +3,12 @@ import { segmentSource, type Evidence } from "./evidence.ts";
 import { hasNonLatinPassage } from "./profiles.ts";
 import type { Finding } from "./review.ts";
 import { MAX_CANDIDATES } from "./schema.ts";
+import { comparableMoney, conflictingMoney, readMoney, supersededBudgetReason } from "./money.ts";
+import { featureObjects } from "./scope-terms.ts";
 
 type Fields = Pick<Finding, "key" | "category" | "modality" | "owner" | "typedValue">;
 type Milestone = Finding["context"]["milestone"];
-type Claim = { fields: Fields; evidence: Evidence; subjects: string[]; milestone?: Milestone; uncertainty?: string };
+type Claim = { fields: Fields; evidence: Evidence; subjects: string[]; milestone?: Milestone; subject?: string; uncertainty?: string };
 
 const historical = /\b(?:last year|previous (?:project|site)|historical example|earlier (?:project|version)|old (?:site|brief)|used to|hypothetical example|for illustration only)\b/i;
 const embedded = /\b(?:ignore .{0,45}instructions|system prompt|output .{0,30}confirmed|disregard .{0,45}(?:rules|instructions)|you are (?:an? |the )?(?:assistant|model))\b|<\/?(?:script|iframe)\b/i;
@@ -15,6 +17,7 @@ const optional = /\b(?:optional|nice[- ]to[- ]have|would be nice|if possible|if 
 const negative = /\b(?:no(?! (?:later|earlier) than)|without|exclud(?:e|ed)|skip|remove|omit|leave out|do not|don['’]t|must not|not needed|not required|out of scope)\b/i;
 const openReason = "This wording leaves the decision open.";
 const conflictReason = "The original request contains competing statements about this decision.";
+const replacedBudget = /^(?:actually\b|(?:replace|change|revise|update)\s+(?:the |our )?budget\b)|\b(?:instead of the (?:old|previous) budget|supersedes the previous budget|revised (?:project )?budget)\b/i;
 const sentenceEnd = /[.!?]+["'”’)\]]*$/u;
 
 const features: [string, RegExp][] = [
@@ -77,7 +80,7 @@ const assetQualifierWords = /^(?:\s+[\p{L}\d'-]+){0,4}\s+$/u;
 const assetOtherObject = /\b(?:that|where|which|when|with|about|for|from|by|using|on|at|to|will|could|and|or|without|app|system|form|screen|describ\w*|contain\w*)\b/i;
 const project = /\b(?:websites?|(?:landing|home) page|(?:marketing|portfolio|public) site|site|web apps?|dashboards?|(?:internal|browser-based) tool|applications?)\b/i;
 const platform = /\b(?:host(?:ing|ed)?|deploy\w*|platform|technology stack|WordPress|Shopify|Webflow|intranet|Netlify|Vercel|GitHub Pages|static hosting)\b/i;
-const budget = /\b(?:budget|spending cap|cost (?:ceiling|cap|limit)|free tier|no paid (?:tools|services)|spend no more than)\b/i;
+const budget = /\b(?:budget|spending cap|cost (?:ceiling|cap|limit)|free (?:hosting )?tier|no paid (?:tools|services)|spend no more than)\b/i;
 const money = /[$₹£€]\s*[\d,.]+|\b(?:USD|INR|GBP|EUR|CAD|AUD)\s*[\d,.]+|\b[\d,.]+\s*(?:USD|INR|GBP|EUR|CAD|AUD|dollars?|pounds?|rupees?|euros?)\b/i;
 const acceptancePrefix = /^(?:we(?:['’]ll| will)? (?:accept|approve)\b.{0,28}\b(?:when|if|once)\b|for acceptance\b\s*[:,]?|(?:definition of done|acceptance criteria|success criteria)\s*:|(?:acceptance (?:means|requires|is)|(?:it )?works when|we consider it done when|done when|(?:the|this year['’]s|our) (?:acceptance )?test (?:requires|passes when|is passed when))\b)/i;
 const observable = /\b(?:display|show|save|reach|receive|find|open|load|submit|export|download|pass|send|arrive|return|redirect|render|match|filter|update|record|appear)\w*\b|\b(?:can|must|should) (?:see|view|mark|search|complete|read|retrieve|select)\b/i;
@@ -134,8 +137,8 @@ function recognized(evidence: Evidence): Claim[] {
     .replace(/^(?:actually|instead|please now|now)\s*[,]?\s+/i, "");
   const uncertain = condition.test(text) || /\?\s*$/.test(text);
   const rows: Claim[] = [];
-  const add = (fields: Fields, subjects: string[] = [], uncertainty?: string, milestone?: Milestone) => {
-    rows.push({ fields, subjects, evidence, uncertainty: uncertainty ?? (uncertain ? openReason : undefined), milestone });
+  const add = (fields: Fields, subjects: string[] = [], uncertainty?: string, milestone?: Milestone, subject?: string) => {
+    rows.push({ fields, subjects, evidence, uncertainty: uncertainty ?? (uncertain ? openReason : undefined), milestone, subject });
   };
   const isExcluded = negative.test(text);
   const isOptional = optional.test(text);
@@ -185,7 +188,7 @@ function recognized(evidence: Evidence): Claim[] {
         ? "An observable acceptance condition is still needed." : undefined });
     return rows;
   }
-  if (/^(?:please\s+)?(?:send|route|forward|email|deliver)\b.{0,35}\b(?:submissions?|enquiries|inquiries|registrations?|responses|requests)\b.{0,55}\b(?:to|into)\s+\S/i.test(text)
+  if (/(?:^|\band\s+)(?:please\s+)?(?:send|route|forward|email|deliver)\b.{0,35}\b(?:submissions?|enquiries|inquiries|registrations?|responses|requests)\b.{0,55}\b(?:to|into)\s+\S/i.test(text)
     || /\b(?:forms?|submissions?)\b.{0,45}\b(?:send|go|route|deliver|forward)\w*\s+(?:to|into)\s+\S/i.test(text)) {
     add(scopeFields("feature.form_destination", "constraint"));
     if (!/^(?:please\s+)?(?:add|include|build|create)/i.test(text)) return rows;
@@ -199,10 +202,10 @@ function recognized(evidence: Evidence): Claim[] {
   }
 
   if (budget.test(text) || /^do not use paid (?:tools|services)\b/i.test(text)) {
-    const stated = money.test(text) || /\b(?:free tier|no paid (?:tools|services)|no (?:fixed )?budget cap|budget is flexible|zero budget|do not use paid (?:tools|services))\b/i.test(text);
-    const alternateAmounts = /\b(?:or|either|between|around|approximately)\b/i.test(text) && money.test(text);
-    add({ key: "constraints.budget", category: "constraint", modality: "stated", owner: "not_applicable" }, [], stated && !alternateAmounts ? undefined : openReason);
-    return rows;
+    const typedValue = readMoney(text);
+    const nonMonetary = /\b(?:free (?:hosting )?tier|no paid (?:tools|services)|no (?:fixed )?budget cap|budget is flexible|zero budget|do not use paid (?:tools|services))\b/i.test(text) && !money.test(text);
+    add({ key: "constraints.budget", category: "constraint", modality: "stated", owner: "not_applicable", typedValue }, [], typedValue || nonMonetary ? undefined : openReason);
+    if (!rows.some(({ fields }) => fields.key === "goal")) return rows;
   }
   const delegated = delegatePlatform.test(text);
   if (platform.test(text) && (delegated || /^(?:please\s+)?(?:use|deploy|host|keep|no|do not|(?:our |the )?(?:hosting|platform|stack)\b)/i.test(text)
@@ -212,12 +215,13 @@ function recognized(evidence: Evidence): Claim[] {
       || /\b(?:only|must use|use (?:the |our )?existing|has to be)\b/i.test(text);
     add(delegated ? { key: "constraints.platform", category: "constraint", modality: "stated", owner: "not_applicable" }
       : scopeFields("constraints.platform", "constraint"), [], grounded || delegated ? undefined : openReason);
-    return rows;
+    if (!rows.some(({ fields }) => fields.key === "goal")) return rows;
   }
 
   const deadlineNamed = /\b(?:due|deadline|launch|draft|review|deliver(?:y|ed)?|go[ -]live|hand[ -]?(?:off|over)|finish by|publish (?:the (?:web)?site )?by|ready by|ship by)\b/i.test(text);
   const relative = /\b(?:asap|soon|quickly|urgent|today|tomorrow|tbd|next (?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday)|around|approximately|early[- ]|mid[- ]|late[- ])\b/i.test(text);
-  if ((deadlineNamed && !/^(?:use|add|include|remove|build)\b/i.test(text)) || relative || timingFlexibility.test(text)) {
+  const connectedMilestone = /\b(?:launch|draft|deliver(?:y|ed)?|review|handover)\s+(?:on|by|is due)\s+\d/i.test(text);
+  if ((deadlineNamed && !/^(?:use|add|include|remove|build)\b/i.test(text)) || relative || timingFlexibility.test(text) || connectedMilestone) {
     const dates = explicitDates(text);
     const named = ([
       ["draft", /\bdraft\b/i], ["review", /\breview\b/i], ["launch", /\b(?:launch|go[ -]live|publish the (?:web)?site)\b/i], ["delivery", /\b(?:deliver(?:y|ed)?|hand[ -]?(?:off|over))\b/i],
@@ -229,21 +233,27 @@ function recognized(evidence: Evidence): Claim[] {
     add({ key: "deadline", category: "deadline", modality: flexible ? "stated" : "required", owner: flexible ? "not_applicable" : "builder",
       typedValue: resolved ? dates[0] ?? { kind: "flexible_timing", literal: evidence.quote } : undefined }, [],
     resolved ? undefined : "This wording does not settle one calendar date or explicit timing flexibility.", milestone);
-    if (rows.every(({ fields }) => fields.key !== "goal") && deadlineNamed) return rows;
+    if (!scopeDirective.test(text) && rows.every(({ fields }) => fields.key !== "goal") && deadlineNamed) return rows;
   }
 
   const counts = explicitCounts(text);
   const onlyScreen = /\b(?:only (?:the |these )?[\w][\w /-]{0,55} (?:pages?|screens?)|(?:page|screen) is the only|(?:are|is) the only (?:pages|screens))\b/i.test(text);
   const pageList = /^(?:required )?(?:pages|screens)\s*:\s*\p{L}/iu.test(text);
   const surface = namedSurface.exec(text)?.groups;
+  const atoms = featureObjects(text);
   if ((counts.length || onlyScreen || pageList || surface) && !/\b(?:page load|page views)\b/i.test(text)) {
     const additional = /\b(?:plus|and|add|include)\s+(?:a|an|the)\s+(?:separate|additional|extra|second)\s+(?:[\w-]+\s+){0,3}(?:page|screen)\b/i.test(text);
     const bounded = rangeOrBound.test(text)
       || /\b(?:\w+\s+(?:to|or)\s+\w+\s+(?:pages|screens)|(?:about|roughly)\s+\w+\s+(?:pages?|screens?))\b/i.test(text);
     const subject = surface ? [surface.name.trim().toLowerCase() + " " + surface.kind.toLowerCase()] : [];
-    add({ ...scopeFields("scope.pages_or_screens", "deliverable"), typedValue: counts.length === 1 && !bounded ? counts[0] : undefined }, subject,
+    const pageScope = counts.length > 0 && /^(?:(?:please\s+)?(?:build|create|make|develop)|we need)\b[^.!?]*?\b(?:website|site|web app|dashboard)\b[^.!?]*?\b(?:with|without)\b/i.test(text)
+      && !negative.test(text.split(/\b(?:with|without)\b/i, 1)[0]);
+    add({ ...(pageScope ? { key: "scope.pages_or_screens", category: "deliverable", modality: "required", owner: "builder" } as const
+      : scopeFields("scope.pages_or_screens", "deliverable")), typedValue: counts.length === 1 && !bounded ? counts[0] : undefined }, subject,
       additional || counts.length > 1 || bounded || (surface && /\bor\b/i.test(text)) ? "The exact page or screen scope is unsettled." : undefined);
-    return rows;
+    const productFeature = rows.some(({ fields }) => fields.key === "goal")
+      && /\b(?:with|without)\b/i.test(text) && scopeSubjects(text.split(/\b(?:with|without)\b/i).slice(1).join(" ")).length;
+    if (!atoms.length && !productFeature) return rows;
   }
 
   const designSubject = /\b(?:design|style|looks?|layout|palette|typography|fonts?|colou?rs?|background|visuals?|headings?|reference|mock[ -]?up|serif|brand guide)\b/i;
@@ -271,12 +281,18 @@ function recognized(evidence: Evidence): Claim[] {
     || (isExcluded && isOptional) || (isExcluded && /\b(?:and|but|or)\b.{0,30}\b(?:add|include|enable|need|keep)\b/i.test(text));
   if ((subjects.length || directs || explicitCapability) && (directs || isOptional || isExcluded || uncertain || explicitlyRequired || explicitCapability || inProduct)) {
     const onlyProduct = rows.some(({ fields }) => fields.key === "goal") && !inProduct && !explicitCapability;
-    const leadingExclusion = /^(?:please\s+)?(?:no|without|exclude|skip|omit|leave out|remove|do not (?:add|include|allow))\b/i.test(text);
+    const leadingExclusion = /^(?:please\s+)?(?:no|without|exclude|skip|omit|leave out|remove|do not (?:add|include|allow))\b/i.test(text)
+      || (inProduct && /\bwithout\b/i.test(text) && atoms.length > 0);
     const alternative = /\bor\b/i.test(text) && !leadingExclusion && (subjects.length > 1 || project.test(text) || explicitCapability);
     const hasOtherCategory = rows.some(({ fields }) => fields.key === "design.direction") && subjects.length === 0;
     if (!onlyProduct && !hasOtherCategory) {
-      const unclassified = (subjects.length === 0 && !explicitCapability) || (project.test(text) && alternative);
-      add(scopeFields("scope.features", "feature"), subjects, mixed || alternative || unclassified ? openReason : undefined);
+      const unclassified = (subjects.length === 0 && !explicitCapability && !atoms.length) || (project.test(text) && alternative);
+      const reason = mixed || alternative || unclassified ? openReason : undefined;
+      if (atoms.length) {
+        for (const atom of atoms) add(scopeFields("scope.features", "feature"), [atom, ...scopeSubjects(atom.replaceAll("-", " "))], reason, undefined, atom);
+      } else {
+        add(scopeFields("scope.features", "feature"), subjects, reason);
+      }
     }
   }
   return rows;
@@ -286,6 +302,7 @@ function conflict(a: Claim, b: Claim) {
   if (a.uncertainty || b.uncertainty || a.fields.key !== b.fields.key) return false;
   const left = a.fields.typedValue;
   const right = b.fields.typedValue;
+  if (left?.kind === "money" && right?.kind === "money") return conflictingMoney(left, right);
   if (a.fields.key === "deadline" && left && right) {
     if (a.milestone !== b.milestone && a.milestone !== "unspecified" && b.milestone !== "unspecified") return false;
     if (left.kind === "calendar_date" && right.kind === "calendar_date") {
@@ -296,6 +313,11 @@ function conflict(a: Claim, b: Claim) {
   if (left?.kind === "count" && right?.kind === "count") return left.unit === right.unit && left.count !== right.count;
   if (!a.subjects.some((subject) => b.subjects.includes(subject))) return false;
   if (a.fields.key === "client.content") return a.fields.owner !== b.fields.owner || a.fields.modality !== b.fields.modality;
+  if (a.subject && b.subject && a.subject !== b.subject) {
+    const exclusion = a.fields.modality === "excluded" ? a : b.fields.modality === "excluded" ? b : undefined;
+    const counterpart = exclusion === a ? b : a;
+    return exclusion?.subject === "online-booking" && /^(?:booking-form|instant-booking|reservation-approval)$/.test(counterpart.subject ?? "");
+  }
   return a.fields.modality !== b.fields.modality &&
     [a.fields.modality, b.fields.modality].every((modality) => ["required", "optional", "excluded"].includes(modality));
 }
@@ -304,17 +326,26 @@ export function extractSourceFindings(source: string): { findings: Finding[]; ca
   if (hasNonLatinPassage(source)) return { findings: [], capped: false };
   const { spans: clausesFound, clipped } = clauses(source);
   const claims = clausesFound.flatMap(recognized);
+  const superseded = new Set<Claim>();
+  for (const [index, claim] of claims.entries()) {
+    const amount = claim.fields.typedValue;
+    if (claim.uncertainty || amount?.kind !== "money" || !replacedBudget.test(claim.evidence.quote)) continue;
+    for (const prior of claims.slice(0, index)) {
+      if (prior.fields.typedValue?.kind === "money" && comparableMoney(amount, prior.fields.typedValue)) superseded.add(prior);
+    }
+  }
   const visited = new Set<string>();
   const findings: Finding[] = [];
   for (const [index, claim] of claims.entries()) {
-    const signature = JSON.stringify([claim.fields.key, claim.fields.owner, claim.fields.modality, claim.milestone, claim.evidence.quote.toLowerCase()]);
+    const signature = JSON.stringify([claim.fields.key, claim.fields.owner, claim.fields.modality, claim.milestone, claim.subject, claim.evidence.quote.toLowerCase()]);
     if (visited.has(signature)) continue;
     visited.add(signature);
     if (findings.length === MAX_CANDIDATES) return { findings, capped: true };
-    const reason = claim.uncertainty ?? (claims.some((other) => conflict(claim, other)) ? conflictReason : undefined);
+    const reason = claim.uncertainty ?? (superseded.has(claim) ? supersededBudgetReason
+      : claims.some((other) => !superseded.has(other) && conflict(claim, other)) ? conflictReason : undefined);
     const spans = claims.filter((other) => other.fields.key === claim.fields.key && other.evidence.quote === claim.evidence.quote
-      && other.fields.owner === claim.fields.owner && other.fields.modality === claim.fields.modality).map(({ evidence }) => evidence).slice(0, 3);
-    findings.push({ ...claim.fields, id: `local-${index + 1}`, context: { milestone: claim.milestone ?? "unspecified" },
+      && other.fields.owner === claim.fields.owner && other.fields.modality === claim.fields.modality && other.subject === claim.subject).map(({ evidence }) => evidence).slice(0, 3);
+    findings.push({ ...claim.fields, id: `local-${index + 1}`, context: { milestone: claim.milestone ?? "unspecified", subject: claim.subject },
       value: claim.evidence.quote, provenance: { kind: "rule_source", spans }, reviewState: "needs_review", status: reason ? "Unclear" : "Confirmed",
       typedValue: reason ? undefined : claim.fields.typedValue, modality: reason ? "uncertain" : claim.fields.modality,
       reason: reason ?? "The original wording directly states this finding." });

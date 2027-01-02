@@ -11,6 +11,7 @@ import { ReviewResults } from "./review-results";
 
 const example = "We need a website for our community bakery so people can ask about custom cakes. Please include a contact form. No online payments. A gallery would be nice. We’ll supply the logo. Can it go live ASAP?";
 const scenarios = [
+  { label: "Restaurant scope", source: "Build a 3-page restaurant website with a contact form and gallery. We will provide the images. No payments or user accounts. Launch on 12 March." },
   { label: "Vague request", source: "Build a modern website quickly." },
   { label: "Conflicting dates", source: "Build a website for the community library. Launch on 12 March. Launch on 19 March." },
   { label: "Optional and excluded work", source: "Add a gallery. No online payments. A blog is optional." },

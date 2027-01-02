@@ -1,4 +1,5 @@
 import { RequestWorkspace } from "@/components/request-workspace";
+import { VerificationLab } from "@/components/verification-lab";
 
 export const dynamic = "force-dynamic";
 
@@ -18,10 +19,11 @@ export default function Home() {
         <h1 className="font-serif text-[clamp(2rem,5.5vw,3.75rem)] leading-[1.07] tracking-tight">Review a client request</h1>
         <p className="mt-3 max-w-xl text-base leading-relaxed text-muted">
           {liveReview || basicReview
-            ? "Find what the request establishes and what still needs a client answer."
+            ? "Review the evidence, approve scope, and check a proposed implementation plan."
             : "Paste a website or web app request to preview and copy the original text. Automated review is disabled in this preview."}
         </p>
         <RequestWorkspace liveReview={liveReview} basicReview={basicReview} />
+        {(basicReview || liveReview) && <VerificationLab />}
         {(basicReview || liveReview) && <footer className="mt-8 border-t border-line pt-4 text-sm text-muted">
           <a className="text-green underline" href="https://github.com/Venuvikaas/BriefReady/blob/main/docs/hackathon-evaluation.md">Evaluation methods and results</a>
         </footer>}

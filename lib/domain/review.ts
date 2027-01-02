@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { moneyValueSchema } from "./money.ts";
 import { candidateSchema, decisionKeySchema, profileSchema, sourceSchema, MAX_CANDIDATES, MAX_SOURCE_LENGTH } from "./schema.ts";
 
 const evidenceSchema = z.strictObject({
@@ -24,7 +25,7 @@ const findingSchema = z.strictObject({
   category: candidateSchema.shape.category,
   context: candidateSchema.shape.contextHint,
   value: z.string().min(1).max(1_000),
-  typedValue: candidateSchema.shape.valueHint.optional(),
+  typedValue: candidateSchema.shape.valueHint.or(moneyValueSchema).optional(),
   modality: candidateSchema.shape.modalityHint,
   owner: candidateSchema.shape.ownerHint,
   status: statusSchema,

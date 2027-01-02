@@ -161,10 +161,15 @@ describe("scope impact and client replies", () => {
   });
 
   it("withholds a compound replacement and incompatible replies", () => {
-    const prior = basic("Add gallery and a contact form.").findings;
+    const prior = basic("Add an interactive gallery and a contact form.").findings;
     expect(compareScope(prior, "Remove the gallery.")).toMatchObject([{ change: "Conflict", approvable: false }]);
     expect(compareScope(prior, "Add payments. No checkout.").every(({ approvable }) => !approvable)).toBe(true);
     expect(compareScope(prior, "Remove the booking form.")[0].previous).toEqual([]);
+  });
+
+  it("can remove one separated requirement while preserving its sibling", () => {
+    const prior = basic("Add gallery and a contact form.").findings;
+    expect(compareScope(prior, "Remove the gallery.")).toMatchObject([{ change: "Removed", approvable: true, previous: [{ context: { subject: "gallery" } }] }]);
   });
 
   it("covers at most five real questions, marks any uncovered blockers, and removes verified credit after editing", () => {
